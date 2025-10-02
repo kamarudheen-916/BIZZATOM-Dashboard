@@ -1,24 +1,69 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# # Logs
+# logs
+# *.log
+# npm-debug.log*
+# yarn-debug.log*
+# yarn-error.log*
+# pnpm-debug.log*
+# lerna-debug.log*
 
+# node_modules
+# dist
+# dist-ssr
+# *.local
+
+# # Editor directories and files
+# .vscode/*
+# !.vscode/extensions.json
+# .idea
+# .DS_Store
+# *.suo
+# *.ntvs*
+# *.njsproj
+# *.sln
+# *.sw?
+
+# --- env & secrets ---
+.env
+.env.*            # .env.development, .env.production, etc.
+.env.local
+.env.*.local
+.envrc
+*.pem
+*.key
+*serviceAccount*.json
+
+# --- dependencies & builds ---
 node_modules
 dist
 dist-ssr
-*.local
 
-# Editor directories and files
+# --- caches ---
+.vite            # (older Vite may place cache here)
+.cache
+.parcel-cache
+.eslintcache
+.tsbuildinfo
+coverage
+
+# --- tooling outputs ---
+.pnpm-store
+.npm
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# --- testing artifacts ---
+cypress/videos
+cypress/screenshots
+playwright-report
+test-results
+
+# --- OS/editor cruft ---
+.DS_Store
+Thumbs.db
+Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
