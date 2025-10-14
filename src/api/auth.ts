@@ -15,11 +15,16 @@ export async function refresh() {
   const refresh_token = localStorage.getItem("refresh_token");
   if (!refresh_token && !USE_COOKIES)
     throw new Error("No refresh token available");
-  const res = await http.post(
-    "/auth/access-token",
-    { refreshToken: refresh_token },
-  );
-  return res.data; // { access_token, refresh_token }
+  try {
+    const res = await http.post(
+      "/auth/access-token",
+      { refreshToken: refresh_token },
+    );
+    return res.data; // { access_token, refresh_token }
+  } catch (error) {
+    console.log('response error from axios 222 :', error)
+    throw error;
+  }
 }
 
 

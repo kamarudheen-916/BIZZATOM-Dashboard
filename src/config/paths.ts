@@ -4,6 +4,8 @@ export const PATHS = {
   dashboard: "/dashboard",
   users: "/users",
   vendors: "/vendors",
+  vendorDetails: "/vendors/:id",
+  pendingApprovals: "/pending-approvals",
   notifications: "/notifications",
   loyalty: "/loyalty",
   admins: "/admins",

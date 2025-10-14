@@ -4,12 +4,14 @@ import { store } from "@/store";
 import { BrowserRouter } from "react-router-dom";
 import AppRoutes from "@/routes";
 import CustomToaster from "./shared/Toaster";
+import GlobalLoader from "./shared/GlobalLoader";
 
 export default function App() {
   return (
     <Provider store={store}>
       <BrowserRouter>
-         <CustomToaster /> 
+        <GlobalLoader />
+        <CustomToaster />
         <AppRoutes />
       </BrowserRouter>
     </Provider>
