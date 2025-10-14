@@ -1,248 +1,448 @@
-import React from 'react';
-import { Search, Filter, Plus, Eye, CreditCard as Edit, Ban, CheckCircle, Clock } from 'lucide-react';
-
+import React, { useMemo, useState } from "react";
+import {
+  Search,
+  Filter,
+  Plus,
+  Eye,
+  Edit as EditIcon,
+  Ban,
+  CheckCircle,
+  Trash2,
+  Coins as CoinsIcon,
+} from "lucide-react";
+import { useVendors } from "@/hooks/useVendors";
+import { usePagination } from "@/hooks/usePagination";
+import { vendorService } from "@/api/vendor.service";
+import {
+  type VendorDetails,
+  type VendorFilters,
+  type CreateVendorPayload,
+  type UpdateVendorPayload,
+} from "@/types/vendor.types";
+import { UserStatus } from "@/types/enums";
+import { AddVendorModal } from "@/modals/vendorModals/AddVendorModal";
+import { EditVendorModal } from "@/modals/vendorModals/EditVendorModal";
+import { FilterModal } from "@/modals/vendorModals/FilterModal";
+import { ManageCoinsModal } from "@/modals/vendorModals/ManageCoinsModal";
+import { VendorDetailsModal } from "@/modals/vendorModals/VendorDetailsModal";
+import { VendorActivationModal } from "@/modals/vendorModals/VendorActivationModal";
+import { Pagination } from "@/components/common/Pagination";
+import { useNavigate } from "react-router-dom";
 
 export const Vendors: React.FC = () => {
-  const vendors = [
-    {
-      id: 1,
-      name: 'Green Grocers',
-      owner: 'Alice Johnson',
-      email: 'alice@greengrocers.com',
-      phone: '+1 234 567 8900',
-      status: 'Active',
-      verification: 'Verified',
-      coins: 5250,
-      category: 'Grocery',
-      joinDate: '2024-01-10',
-      offers: 12
-    },
-    {
-      id: 2,
-      name: 'Tech Repair Pro',
-      owner: 'Bob Smith',
-      email: 'bob@techrepair.com',
-      phone: '+1 234 567 8901',
-      status: 'Pending',
-      verification: 'Pending',
-      coins: 890,
-      category: 'Electronics',
-      joinDate: '2024-01-25',
-      offers: 3
-    },
-    {
-      id: 3,
-      name: 'Fashion Hub',
-      owner: 'Carol Davis',
-      email: 'carol@fashionhub.com',
-      phone: '+1 234 567 8902',
-      status: 'Blocked',
-      verification: 'Verified',
-      coins: 2150,
-      category: 'Fashion',
-      joinDate: '2024-01-05',
-      offers: 8
-    }
-  ];
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filters, setFilters] = useState<VendorFilters>({});
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [showCoinsModal, setShowCoinsModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showActivationModal, setShowActivationModal] = useState(false);
+  const [selectedVendor, setSelectedVendor] = useState<VendorDetails | null>(
+    null
+  );
 
+  const pagination = usePagination(10);
+  const { vendors, loading, error, refetch, meta } = useVendors(
+    pagination.currentPage,
+    pagination.pageSize,
+    { ...filters, search: searchTerm }
+  );
+
+  // Memoize pagination props
+  const paginationProps = useMemo(
+    () => ({
+      currentPage: meta?.page ?? pagination.currentPage ?? 1,
+      totalPages: meta?.totalPages ?? 0,
+      totalItems: meta?.total ?? 0,
+      pageSize: meta?.limit ?? pagination.pageSize ?? 10,
+    }),
+    [meta, pagination.currentPage, pagination.pageSize]
+  );
+
+  React.useEffect(() => {
+    if (meta) {
+      pagination.setMeta(meta);
+    }
+  }, [meta]);
+
+  const handleAddVendor = async (data: CreateVendorPayload) => {
+    await vendorService.createVendor(data);
+    refetch();
+  };
+
+  const handleEditVendor = async (id: string, data: UpdateVendorPayload) => {
+    await vendorService.updateVendor(id, data);
+    refetch();
+  };
+
+  const handleDeleteVendor = async (id: string) => {
+    if (confirm("Are you sure you want to delete this vendor?")) {
+      await vendorService.softDeleteVendor(id);
+      refetch();
+    }
+  };
+
+  const handleBlockVendor = async (vendor: VendorDetails) => {
+    const isBlocked = vendor.status === UserStatus.BLOCKED;
+    if (
+      confirm(
+        `Are you sure you want to ${
+          isBlocked ? "unblock" : "block"
+        } this vendor?`
+      )
+    ) {
+      if (isBlocked) {
+        await vendorService.unblockVendor(vendor.id);
+      } else {
+        await vendorService.blockVendor(vendor.id);
+      }
+      refetch();
+    }
+  };
+
+  const handleActivateVendor = async (
+    vendor: VendorDetails,
+    approved: boolean
+  ) => {
+    if (approved) {
+      await vendorService.activateVendor(vendor.id);
+    } else {
+      await vendorService.rejectVendor(vendor.id);
+    }
+    refetch();
+  };
+
+  const openEditModal = (vendor: VendorDetails) => {
+    setSelectedVendor(vendor);
+    setShowEditModal(true);
+  };
+
+  const openCoinsModal = (vendor: VendorDetails) => {
+    setSelectedVendor(vendor);
+    setShowCoinsModal(true);
+  };
+
+  const openDetailsModal = (vendor: VendorDetails) => {
+    setSelectedVendor(vendor);
+    setShowDetailsModal(true);
+  };
+
+  const openActivationModal = (vendor: VendorDetails) => {
+    setSelectedVendor(vendor);
+    setShowActivationModal(true);
+  };
+
+  const getStatusBadgeClass = (status: UserStatus) => {
+    switch (status) {
+      case UserStatus.ACTIVE:
+        return "bg-green-100 text-green-800";
+      case UserStatus.PENDING:
+        return "bg-yellow-100 text-yellow-800";
+      case UserStatus.BLOCKED:
+        return "bg-red-100 text-red-800";
+      case UserStatus.FROZEN:
+        return "bg-blue-100 text-blue-800";
+      case UserStatus.REJECTED:
+        return "bg-gray-100 text-gray-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Vendor Management</h1>
-          <p className="text-gray-600 mt-1">Manage vendors, their shops, offers, and verification status</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Vendor Management
+          </h1>
+          <p className="text-gray-600 mt-1">Manage and monitor all vendors</p>
         </div>
-        <button className="bg-orange-600 text-white px-6 py-3 rounded-xl hover:bg-orange-700 transition-colors flex items-center space-x-2">
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
+        >
           <Plus size={20} />
-          <span>Add Vendor</span>
+          Add Vendor
         </button>
       </div>
 
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-xl shadow-lg border border-orange-100">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-orange-100 rounded-lg">
-              <CheckCircle className="text-orange-600" size={20} />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">847</div>
-              <div className="text-sm text-gray-600">Active Vendors</div>
-            </div>
-          </div>
+      {/* Search and Filter Bar */}
+      <div className="flex items-center gap-4">
+        <div className="flex-1 relative">
+          <Search
+            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+            size={20}
+          />
+          <input
+            type="text"
+            placeholder="Search vendors by name, email, phone, or business..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+          />
         </div>
-        
-        <div className="bg-white p-4 rounded-xl shadow-lg border border-orange-100">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-amber-100 rounded-lg">
-              <Clock className="text-amber-600" size={20} />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">143</div>
-              <div className="text-sm text-gray-600">Pending Verification</div>
-            </div>
-          </div>
-        </div>
-
-
-        <div className="bg-white p-4 rounded-xl shadow-lg border border-orange-100">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-red-100 rounded-lg">
-              <Ban className="text-red-600" size={20} />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">25</div>
-              <div className="text-sm text-gray-600">Blocked</div>
-            </div>
-          </div>
-        </div>
-
-
-        <div className="bg-white p-4 rounded-xl shadow-lg border border-orange-100">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-orange-100 rounded-lg">
-              <Edit className="text-orange-600" size={20} />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">67</div>
-              <div className="text-sm text-gray-600">Profile Updates</div>
-            </div>
-          </div>
-        </div>
+        <button
+          onClick={() => setShowFilterModal(true)}
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+        >
+          <Filter size={20} />
+          Filters
+        </button>
       </div>
 
+      {/* Vendors Table */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
+          </div>
+        ) : error ? (
+          <div className="flex items-center justify-center py-12 text-red-600">
+            <p>{error}</p>
+          </div>
+        ) : vendors.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+            <p className="text-lg">No vendors found</p>
+            <p className="text-sm mt-1">
+              Try adjusting your filters or search term
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      NO.
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Vendor
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Business
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Location
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Discount
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Wallet
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {vendors.map((vendor, index) => (
+                    <tr
+                      key={vendor.id}
+                      className="hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-6 py-4">
+                        {index + 1}
+                      </td>
+                      <td
+                        onClick={() => navigate(`/vendors/${vendor.id}`)}
+                        className="px-6 py-4 cursor-pointer">
+                        <div className="flex items-center">
+                          <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center">
+                            <span className="text-orange-600 font-semibold">
+                              {vendor.first_name?.charAt(0) || "V"}
+                            </span>
+                          </div>
+                          <div className="ml-3">
+                            <div className="text-sm font-medium text-gray-900">
+                              {vendor.first_name} {vendor.last_name}
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              {vendor.email || vendor.phone_number}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-gray-900">
+                          {vendor?.business_name || "-"}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {vendor?.business_label || "-"}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-gray-900">
+                          {vendor.city || "-"}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {vendor.state || "-"}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(
+                            vendor.status
+                          )}`}
+                        >
+                          {vendor.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-900">
+                        {vendor?.discount_percentage
+                          ? `${vendor.discount_percentage}%`
+                          : "-"}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-900">
+                        {vendor.wallet
+                          ? `${vendor.wallet.current_balance} coins`
+                          : "-"}
+                      </td>
+                      <td className="px-6 py-4 text-right text-sm font-medium">
+                        <div className="flex items-center justify-end gap-2">
+                          {vendor.status === UserStatus.PENDING && (
+                            <button
+                              onClick={() => openActivationModal(vendor)}
+                              className="text-green-600 hover:text-green-900"
+                              title="Activate"
+                            >
+                              <CheckCircle size={18} />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => openDetailsModal(vendor)}
+                            className="text-blue-600 hover:text-blue-900"
+                            title="View Details"
+                          >
+                            <Eye size={18} />
+                          </button>
+                          <button
+                            onClick={() => openEditModal(vendor)}
+                            className="text-orange-600 hover:text-orange-900"
+                            title="Edit"
+                          >
+                            <EditIcon size={18} />
+                          </button>
+                          <button
+                            onClick={() => openCoinsModal(vendor)}
+                            className="text-purple-600 hover:text-purple-900"
+                            title="Manage Coins"
+                          >
+                            <CoinsIcon size={18} />
+                          </button>
+                          <button
+                            onClick={() => handleBlockVendor(vendor)}
+                            className={
+                              vendor.status === UserStatus.BLOCKED
+                                ? "text-green-600 hover:text-green-900"
+                                : "text-red-600 hover:text-red-900"
+                            }
+                            title={
+                              vendor.status === UserStatus.BLOCKED
+                                ? "Unblock"
+                                : "Block"
+                            }
+                          >
+                            <Ban size={18} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteVendor(vendor.id)}
+                            className="text-gray-600 hover:text-gray-900"
+                            title="Delete"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-      <div className="bg-white rounded-2xl shadow-lg border border-orange-100">
-        <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center justify-between space-x-4">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-              <input
-                type="text"
-                placeholder="Search vendors..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            {paginationProps && (
+              <Pagination
+                currentPage={paginationProps.currentPage}
+                totalPages={paginationProps.totalPages}
+                totalItems={paginationProps.totalItems}
+                pageSize={paginationProps.pageSize}
+                onPageChange={pagination.goToPage}
+                onPageSizeChange={pagination.setPageSize}
               />
-            </div>
-            <div className="flex items-center space-x-2">
-              <select className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
-                <option>All Categories</option>
-                <option>Grocery</option>
-                <option>Electronics</option>
-                <option>Fashion</option>
-                <option>Food & Beverage</option>
-              </select>
-              <button className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-orange-50 hover:border-orange-300 transition-colors">
-                <Filter size={20} />
-                <span>Filter</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-orange-50">
-              <tr>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Vendor</th>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Owner</th>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Category</th>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Status</th>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Verification</th>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Coins</th>
-                <th className="text-left px-6 py-4 text-sm font-medium text-gray-700">Offers</th>
-                <th className="text-center px-6 py-4 text-sm font-medium text-gray-700">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {vendors.map((vendor) => (
-                <tr key={vendor.id} className="hover:bg-orange-50/50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full flex items-center justify-center text-white font-medium">
-                        {vendor.name.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-900">{vendor.name}</div>
-                        <div className="text-sm text-gray-500">ID: #{vendor.id}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900">{vendor.owner}</div>
-                    <div className="text-sm text-gray-500">{vendor.email}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-orange-100 text-orange-800">
-                      {vendor.category}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      vendor.status === 'Active' ? 'bg-orange-100 text-orange-800' :
-                      vendor.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
-                      'bg-red-100 text-red-800'
-                    }`}>
-                      {vendor.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center space-x-2">
-                      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                        vendor.verification === 'Verified' ? 'bg-orange-100 text-orange-800' : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {vendor.verification}
-                      </span>
-                      {vendor.verification === 'Pending' && (
-                        <button className="text-xs text-orange-600 hover:text-orange-800 font-medium">Review</button>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-gray-900">{vendor.coins.toLocaleString()}</div>
-                    <button className="text-xs text-orange-600 hover:text-orange-800 font-medium">Add Coins</button>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900">{vendor.offers} active</div>
-                    <button className="text-xs text-orange-600 hover:text-orange-800 font-medium">Manage</button>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-center space-x-2">
-                      <button className="p-1 text-gray-400 hover:text-orange-600 transition-colors">
-                        <Eye size={16} />
-                      </button>
-                      <button className="p-1 text-gray-400 hover:text-orange-600 transition-colors">
-                        <Edit size={16} />
-                      </button>
-                      <button className="p-1 text-gray-400 hover:text-amber-600 transition-colors">
-                        <Ban size={16} />
-                      </button>
-                      <button className="p-1 text-gray-400 hover:text-orange-600 transition-colors">
-                        <CheckCircle size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-
-        <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-          <div className="text-sm text-gray-500">
-            Showing 1 to 3 of 1,247 vendors
-          </div>
-          <div className="flex items-center space-x-2">
-            <button className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-orange-50 hover:border-orange-300 transition-colors">Previous</button>
-            <button className="px-3 py-1 bg-orange-600 text-white rounded text-sm hover:bg-orange-700">1</button>
-            <button className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-orange-50 hover:border-orange-300 transition-colors">2</button>
-            <button className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-orange-50 hover:border-orange-300 transition-colors">3</button>
-            <button className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-orange-50 hover:border-orange-300 transition-colors">Next</button>
-          </div>
-        </div>
+            )}
+          </>
+        )}
       </div>
+
+      {/* Modals */}
+      <AddVendorModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSubmit={handleAddVendor}
+      />
+
+      <EditVendorModal
+        isOpen={showEditModal}
+        vendor={selectedVendor}
+        onClose={() => {
+          setShowEditModal(false);
+          setSelectedVendor(null);
+        }}
+        onSubmit={handleEditVendor}
+      />
+
+      <FilterModal
+        isOpen={showFilterModal}
+        currentFilters={filters}
+        onClose={() => setShowFilterModal(false)}
+        onApply={(newFilters: any) => {
+          setFilters(newFilters);
+          pagination.goToPage(1);
+        }}
+      />
+
+      <ManageCoinsModal
+        isOpen={showCoinsModal}
+        vendorName={
+          selectedVendor
+            ? `${selectedVendor.first_name} ${selectedVendor.last_name}`
+            : ""
+        }
+        currentBalance={selectedVendor?.wallet?.current_balance || 0}
+        vendorId={selectedVendor?.id || ""}
+        onClose={() => {
+          setShowCoinsModal(false);
+          setSelectedVendor(null);
+          refetch();
+        }}
+      />
+
+      <VendorDetailsModal
+        isOpen={showDetailsModal}
+        vendor={selectedVendor}
+        onClose={() => {
+          setShowDetailsModal(false);
+          setSelectedVendor(null);
+        }}
+      />
+
+      <VendorActivationModal
+        isOpen={showActivationModal}
+        vendor={selectedVendor}
+        onClose={() => {
+          setShowActivationModal(false);
+          setSelectedVendor(null);
+        }}
+        onSubmit={handleActivateVendor}
+      />
     </div>
   );
 };

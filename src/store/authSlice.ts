@@ -48,6 +48,7 @@ export const refresh = createAsyncThunk(
     } catch (e: any) {
       if (e?.response?.data?.is_token_expired) {
         // Tell slice/session it's expired
+    // If 401 error, try refreshing token (once)
         return rejectWithValue("Session expired");
       }
       return rejectWithValue("Failed to refresh token");
@@ -56,6 +57,9 @@ export const refresh = createAsyncThunk(
 );
 
 export const logout = createAsyncThunk("auth/logout", async () => {
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("refresh_token");
+  localStorage.removeItem("user");
   await authApi.logout();
 });
 
@@ -64,11 +68,10 @@ export const initAuth = createAsyncThunk(
   async (_, { dispatch }) => {
     const accessToken = localStorage.getItem("access_token");
     const storedUser = localStorage.getItem("user");
-
     if (accessToken) {
       dispatch(setToken(accessToken));
       if (storedUser) {
-        dispatch(setUser(JSON.parse(storedUser))); // ✅ add new reducer for user
+        dispatch(setUser(JSON.parse(storedUser))); 
       }
       try {
         await dispatch(refresh()).unwrap();

@@ -17,6 +17,8 @@ import { useEffect } from "react";
 import { initAuth } from "./store/authSlice";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "./store";
+import { PendingApprovals } from "./pages/vendors/PendingApprovals";
+import { VendorDetails } from "./pages/vendors/VendorDetails";
 
 export default function AppRoutes() {
 const dispatch = useDispatch<AppDispatch>();
@@ -36,6 +38,8 @@ const dispatch = useDispatch<AppDispatch>();
           <Route path={PATHS.dashboard} element={<Dashboard />} />
           <Route path={PATHS.users} element={<Users />} />
           <Route path={PATHS.vendors} element={<Vendors />} />
+          <Route path={PATHS.vendorDetails} element={<VendorDetails />} />
+          <Route path={PATHS.pendingApprovals} element={<PendingApprovals />} />
           <Route path={PATHS.notifications} element={<Notifications />} />
           <Route path={PATHS.loyalty} element={<LoyaltySettings />} />
           <Route path={PATHS.admins} element={<Admins />} />
