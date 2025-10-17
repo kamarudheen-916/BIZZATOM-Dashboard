@@ -4,7 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import SidebarLayout from "@/layouts/SidebarLayout";
 import { PATHS } from "./config/paths";
 
-// Pages (lazy recommended)
+// Pages
 import Login from "./pages/auth/login";
 import { Dashboard } from "./pages/dashboard/Dashboard";
 import { Users } from "./pages/users/Users";
@@ -13,38 +13,124 @@ import { Notifications } from "./pages/notifications/Notifications";
 import { LoyaltySettings } from "./pages/loyalty/LoyaltySettings";
 import { Categories } from "./pages/category/Categories";
 import { Admins } from "./pages/admins/Admins";
+import { PendingApprovals } from "./pages/vendors/PendingApprovals";
+import { VendorDetails } from "./pages/vendors/VendorDetails";
+import { RoleManagement } from "./pages/roles/RoleManagement"; // ✅ Add Role Management page
+
 import { useEffect } from "react";
 import { initAuth } from "./store/authSlice";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "./store";
-import { PendingApprovals } from "./pages/vendors/PendingApprovals";
-import { VendorDetails } from "./pages/vendors/VendorDetails";
 
 export default function AppRoutes() {
-const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useDispatch<AppDispatch>();
+
   useEffect(() => {
-  dispatch(initAuth());
-}, [dispatch]);
+    dispatch(initAuth());
+  }, [dispatch]);
 
   return (
     <Routes>
       {/* Public */}
       <Route path={PATHS.login} element={<Login />} />
 
-      {/* Protected */}
+      {/* Protected - Base authentication check */}
       <Route element={<ProtectedRoute />}>
         <Route element={<SidebarLayout />}>
           <Route path="/" element={<Navigate to={PATHS.dashboard} replace />} />
-          <Route path={PATHS.dashboard} element={<Dashboard />} />
-          <Route path={PATHS.users} element={<Users />} />
-          <Route path={PATHS.vendors} element={<Vendors />} />
-          <Route path={PATHS.vendorDetails} element={<VendorDetails />} />
-          <Route path={PATHS.pendingApprovals} element={<PendingApprovals />} />
-          <Route path={PATHS.notifications} element={<Notifications />} />
-          <Route path={PATHS.loyalty} element={<LoyaltySettings />} />
-          <Route path={PATHS.admins} element={<Admins />} />
-          <Route path={PATHS.categories} element={<Categories />} />
-        </Route>    
+
+          {/* ✅ Each route now checks specific permissions */}
+          <Route
+            path={PATHS.dashboard}
+            element={
+              <ProtectedRoute permission="dashboard.view">
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.users}
+            element={
+              <ProtectedRoute permission="users.view">
+                <Users />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.vendors}
+            element={
+              <ProtectedRoute permission="vendors.view">
+                <Vendors />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.vendorDetails}
+            element={
+              <ProtectedRoute permission="vendors.view_details">
+                <VendorDetails />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.pendingApprovals}
+            element={
+              <ProtectedRoute permission="approvals.view">
+                <PendingApprovals />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.notifications}
+            element={
+              <ProtectedRoute permission="notifications.view">
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.loyalty}
+            element={
+              <ProtectedRoute permission="loyalty.view">
+                <LoyaltySettings />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.admins}
+            element={
+              <ProtectedRoute permission="admins.view">
+                <Admins />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={PATHS.categories}
+            element={
+              <ProtectedRoute permission="categories.view">
+                <Categories />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ✅ New Role Management Route */}
+          <Route
+            path="/roles"
+            element={
+              <ProtectedRoute permission="roles.view">
+                <RoleManagement />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
       </Route>
 
       {/* 404 */}
@@ -52,3 +138,14 @@ const dispatch = useDispatch<AppDispatch>();
     </Routes>
   );
 }
+
+// // ✅ Helper component for nested permission checks
+// function PermissionRoute({
+//   permission,
+//   children,
+// }: {
+//   permission: string;
+//   children: React.ReactNode;
+// }) {
+//   return <ProtectedRoute permission={permission}>{children}</ProtectedRoute>;
+// }

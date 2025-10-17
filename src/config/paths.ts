@@ -10,4 +10,5 @@ export const PATHS = {
   loyalty: "/loyalty",
   admins: "/admins",
   categories: "/categories",
+  roles: "/roles",
 };

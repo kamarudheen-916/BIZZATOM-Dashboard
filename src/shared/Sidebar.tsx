@@ -1,7 +1,6 @@
 // src/shared/Sidebar.tsx
 import React, { useState } from "react";
-import { NavLink } from "react-router-dom";
-// import companyLogo from "@/assets/logo-white.png";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Users as UsersIcon,
@@ -10,44 +9,112 @@ import {
   Bell,
   Heart,
   Folder,
-//   LogIn,
   LogOut,
   Menu,
   X,
+  ClipboardCheck,
+  Settings,
 } from "lucide-react";
 import { PATHS } from "@/config/paths";
 import { logout } from "@/store/authSlice";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "@/store";
-
+import { usePermissions } from "@/contexts/PermissionContext";
+import toast from "react-hot-toast";
 
 type MenuItem = {
   id: string;
   label: string;
   to: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
+  permission: string; // ✅ Add permission requirement
 };
 
-
 const menuItems: MenuItem[] = [
-  { id: "dashboard",   label: "Dashboard",          to: PATHS.dashboard,     icon: LayoutDashboard },
-  { id: "users",       label: "User Management",    to: PATHS.users,         icon: UsersIcon },
-  { id: "vendors",     label: "Vendor Management",  to: PATHS.vendors,       icon: Store },
-  { id: "pendingApprovals",     label: "Pending Approvals",  to: PATHS.pendingApprovals,       icon: Store },
-  { id: "categories",  label: "Categories",         to: PATHS.categories,    icon: Folder },
-  { id: "admins",      label: "Admin Management",   to: PATHS.admins,        icon: Shield },
-  { id: "notifications", label: "Notifications",    to: PATHS.notifications, icon: Bell },
-  { id: "loyalty",     label: "Loyalty Settings",   to: PATHS.loyalty,       icon: Heart },
+  { 
+    id: "dashboard", 
+    label: "Dashboard", 
+    to: PATHS.dashboard, 
+    icon: LayoutDashboard,
+    permission: "dashboard.view"
+  },
+  { 
+    id: "users", 
+    label: "User Management", 
+    to: PATHS.users, 
+    icon: UsersIcon,
+    permission: "users.view"
+  },
+  { 
+    id: "vendors", 
+    label: "Vendor Management", 
+    to: PATHS.vendors, 
+    icon: Store,
+    permission: "vendors.view"
+  },
+  { 
+    id: "pendingApprovals", 
+    label: "Pending Approvals", 
+    to: PATHS.pendingApprovals, 
+    icon: ClipboardCheck,
+    permission: "approvals.view"
+  },
+  { 
+    id: "categories", 
+    label: "Categories", 
+    to: PATHS.categories, 
+    icon: Folder,
+    permission: "categories.view"
+  },
+  { 
+    id: "admins", 
+    label: "Admin Management", 
+    to: PATHS.admins, 
+    icon: Shield,
+    permission: "admins.view"
+  },
+  { 
+    id: "notifications", 
+    label: "Notifications", 
+    to: PATHS.notifications, 
+    icon: Bell,
+    permission: "notifications.view"
+  },
+  { 
+    id: "loyalty", 
+    label: "Loyalty Settings", 
+    to: PATHS.loyalty, 
+    icon: Heart,
+    permission: "loyalty.view"
+  },
+  { 
+    id: "roles", 
+    label: "Role Management", 
+    to: PATHS.roles || "/roles", 
+    icon: Settings,
+    permission: "roles.view"
+  },
 ];
-
 
 export function Sidebar() {
   const [isOpen, setIsOpen] = useState(true);
   const dispatch = useDispatch<AppDispatch>();
+  const navigate = useNavigate();
+  const { hasPermission, clearPermissions, user } = usePermissions(); // ✅ Get permissions
 
   const handleLogout = async () => {
-     await dispatch(logout());
+    try {
+      await dispatch(logout());
+      clearPermissions(); // ✅ Clear permissions
+      navigate(PATHS.login || "/login");
+      toast.success("Logged out successfully");
+    } catch (error) {
+      toast.error("Logout failed");
+    }
   };
+
+  // ✅ Filter menu items based on permissions
+  const visibleMenuItems = menuItems.filter((item) => hasPermission(item.permission));
 
   const itemBase =
     "w-full flex items-center px-3 py-3 mb-2 rounded-xl transition-all duration-200 group";
@@ -68,14 +135,7 @@ export function Sidebar() {
           <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
             <span className="text-orange-600 font-bold text-lg">B</span>
           </div>
-          {isOpen && (
-            // <img
-            //       src={`${companyLogo}`}
-            //       alt="Company"
-            //       className="h-16 w-auto object-contain"
-            //     />
-            <span className="text-white font-bold text-lg">Bizzatom</span>
-          )}
+          {isOpen && <span className="text-white font-bold text-lg">Bizzatom</span>}
         </div>
         <button
           onClick={() => setIsOpen((v) => !v)}
@@ -86,21 +146,44 @@ export function Sidebar() {
         </button>
       </div>
 
+      {/* User info - only show when expanded */}
+      {isOpen && user && (
+        <div className="px-4 py-3 border-b border-orange-100">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full flex items-center justify-center text-white font-medium">
+              {user.first_name?.[0]}{user.last_name?.[0]}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-900 truncate">
+                {user.first_name} {user.last_name}
+              </p>
+              <p className="text-xs text-gray-500 truncate">{user.role_name}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Menu - with flex-1 to take remaining space */}
       <nav className="mt-6 px-4 flex-1 overflow-y-auto">
-        {menuItems.map(({ id, label, to, icon: Icon }) => (
-          <NavLink
-            key={id}
-            to={to}
-            className={({ isActive }) =>
-              `${itemBase} ${isActive ? itemActive : itemInactive}`
-            }
-            end
-          >
-            <Icon size={20} className={`${isOpen ? "mr-3" : "mx-auto"}`} />
-            {isOpen && <span className="font-medium text-sm">{label}</span>}
-          </NavLink>
-        ))}
+        {visibleMenuItems.length === 0 ? (
+          <div className="text-center text-gray-500 text-sm py-4">
+            No accessible pages
+          </div>
+        ) : (
+          visibleMenuItems.map(({ id, label, to, icon: Icon }) => (
+            <NavLink
+              key={id}
+              to={to}
+              className={({ isActive }) =>
+                `${itemBase} ${isActive ? itemActive : itemInactive}`
+              }
+              end
+            >
+              <Icon size={20} className={`${isOpen ? "mr-3" : "mx-auto"}`} />
+              {isOpen && <span className="font-medium text-sm">{label}</span>}
+            </NavLink>
+          ))
+        )}
       </nav>
 
       {/* Logout Button - Fixed at bottom */}

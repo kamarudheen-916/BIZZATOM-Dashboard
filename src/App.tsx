@@ -5,15 +5,18 @@ import { BrowserRouter } from "react-router-dom";
 import AppRoutes from "@/routes";
 import CustomToaster from "./shared/Toaster";
 import GlobalLoader from "./shared/GlobalLoader";
+import { PermissionProvider } from "@/contexts/PermissionContext";
 
 export default function App() {
   return (
-    <Provider store={store}>
-      <BrowserRouter>
-        <GlobalLoader />
-        <CustomToaster />
-        <AppRoutes />
-      </BrowserRouter>
-    </Provider>
+    <PermissionProvider>
+      <Provider store={store}>
+        <BrowserRouter>
+          <GlobalLoader />
+          <CustomToaster />
+          <AppRoutes />
+        </BrowserRouter>
+      </Provider>
+    </PermissionProvider>
   );
 }

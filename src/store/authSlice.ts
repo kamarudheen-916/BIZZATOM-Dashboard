@@ -2,22 +2,14 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import * as authApi from "@/api/auth";
-
-export type Role = "superadmin" | "admin" | "viewer";
-
-export interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  roles: Role[];
-}
+import type { AuthUser } from "@/types/auth.types"; 
 
 interface AuthState {
   user: AuthUser | null;
-  accessToken: string | null; // null when using httpOnly cookies
+  accessToken: string | null;
   status: "idle" | "loading" | "succeeded" | "failed";
   error?: string;
-  isBootstrapped: boolean; // new flag to indicate if initAuth has run
+  isBootstrapped: boolean;
 }
 
 const initialState: AuthState = {
@@ -32,7 +24,7 @@ export const login = createAsyncThunk(
   async (data: { email: string; password: string }, { rejectWithValue }) => {
     try {
       const res = await authApi.login(data);
-      return res; // { user, accessToken? }
+      return res; // { user, access_token, refresh_token }
     } catch (e: any) {
       return rejectWithValue(e?.response?.data?.message ?? "Login failed");
     }
@@ -44,11 +36,9 @@ export const refresh = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const res = await authApi.refresh();
-      return res; // { access_token, refresh_token }
+      return res;
     } catch (e: any) {
       if (e?.response?.data?.is_token_expired) {
-        // Tell slice/session it's expired
-    // If 401 error, try refreshing token (once)
         return rejectWithValue("Session expired");
       }
       return rejectWithValue("Failed to refresh token");
@@ -68,11 +58,18 @@ export const initAuth = createAsyncThunk(
   async (_, { dispatch }) => {
     const accessToken = localStorage.getItem("access_token");
     const storedUser = localStorage.getItem("user");
+    
     if (accessToken) {
       dispatch(setToken(accessToken));
       if (storedUser) {
-        dispatch(setUser(JSON.parse(storedUser))); 
+        try {
+          const parsedUser = JSON.parse(storedUser);
+          dispatch(setUser(parsedUser));
+        } catch (error) {
+          console.error("Failed to parse stored user:", error);
+        }
       }
+      
       try {
         await dispatch(refresh()).unwrap();
       } catch {
@@ -104,7 +101,6 @@ const authSlice = createSlice({
         s.user = a.payload.user;
         s.accessToken = a.payload.access_token ?? null;
 
-        // persist both tokens
         localStorage.setItem("access_token", a.payload.access_token ?? "");
         localStorage.setItem("refresh_token", a.payload.refresh_token ?? "");
         localStorage.setItem("user", JSON.stringify(a.payload.user));
@@ -119,8 +115,13 @@ const authSlice = createSlice({
 
         const storedUser = localStorage.getItem("user");
         if (storedUser) {
-          s.user = JSON.parse(storedUser);
+          try {
+            s.user = JSON.parse(storedUser);
+          } catch (error) {
+            console.error("Failed to parse user on refresh:", error);
+          }
         }
+        
         s.accessToken = a.payload.access_token ?? s.accessToken;
         s.status = "succeeded";
       })
@@ -133,9 +134,9 @@ const authSlice = createSlice({
           s.accessToken = null;
           localStorage.removeItem("access_token");
           localStorage.removeItem("refresh_token");
+          localStorage.removeItem("user");
         }
       })
-
       .addCase(logout.fulfilled, (s) => {
         s.user = null;
         s.accessToken = null;
@@ -143,8 +144,8 @@ const authSlice = createSlice({
         s.error = undefined;
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
+        localStorage.removeItem("user");
       })
-      // mark bootstrap done whether refresh succeeded or not
       .addCase(initAuth.fulfilled, (s) => {
         s.isBootstrapped = true;
       })

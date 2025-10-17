@@ -1,10 +1,12 @@
+// src/pages/category/Categories.tsx
 import React, { useState, useMemo } from 'react';
-import { Search, Plus, Edit as EditIcon, Trash2, Power, PowerOff, RotateCcw, Store } from 'lucide-react';
+import { Search, Plus, Edit as EditIcon, Trash2, Power, PowerOff, RotateCcw } from 'lucide-react';
 import { useCategories } from '@/hooks/useCategories';
 import { categoryService } from '@/api/category.service';
 import { AddCategoryModal } from '@/modals/categoryModals/AddCategoryModal';
 import { EditCategoryModal } from '@/modals/categoryModals/EditCategoryModal';
 import type { Category, CreateCategoryPayload, UpdateCategoryPayload } from '@/types/category.types';
+import { CanAccess } from '@/components/CanAccess'; // ✅ Import permission component
 import toast from 'react-hot-toast';
 
 export const Categories: React.FC = () => {
@@ -20,11 +22,9 @@ export const Categories: React.FC = () => {
   // Filter categories based on search and status
   const filteredCategories = useMemo(() => {
     return categories.filter(category => {
-      // Search filter
       const matchesSearch = category.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         category.description?.toLowerCase().includes(searchTerm.toLowerCase());
 
-      // Status filter
       const matchesStatus = 
         statusFilter === 'all' ? true :
         statusFilter === 'active' ? category.is_active :
@@ -120,13 +120,17 @@ export const Categories: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Category Management</h1>
           <p className="text-gray-600 mt-1">Manage product categories and organize vendors</p>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
-        >
-          <Plus size={20} />
-          Add Category
-        </button>
+
+        {/* ✅ PERMISSION: Only show "Add Category" button if user has create permission */}
+        <CanAccess permission="categories.create">
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
+          >
+            <Plus size={20} />
+            Add Category
+          </button>
+        </CanAccess>
       </div>
 
       {/* Stats Cards */}
@@ -175,16 +179,19 @@ export const Categories: React.FC = () => {
       {/* Search and Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
         <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex-1 relative min-w-[300px]">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-            <input
-              type="text"
-              placeholder="Search categories..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-            />
-          </div>
+          {/* ✅ PERMISSION: Only show search if user has search permission */}
+          <CanAccess permission="categories.search">
+            <div className="flex-1 relative min-w-[300px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+              <input
+                type="text"
+                placeholder="Search categories..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
+            </div>
+          </CanAccess>
 
           <select
             value={statusFilter}
@@ -277,40 +284,54 @@ export const Categories: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     {category.deleted_at ? (
-                      <button
-                        onClick={() => handleRestore(category.id)}
-                        className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
-                        title="Restore"
-                      >
-                        <RotateCcw size={16} />
-                      </button>
+                      // Restore button - no specific permission, uses edit permission
+                      <CanAccess permission="categories.edit">
+                        <button
+                          onClick={() => handleRestore(category.id)}
+                          className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
+                          title="Restore"
+                        >
+                          <RotateCcw size={16} />
+                        </button>
+                      </CanAccess>
                     ) : (
                       <>
-                        <button
-                          onClick={() => handleToggleStatus(category)}
-                          className={`p-1.5 rounded transition-colors ${
-                            category.is_active
-                              ? 'text-yellow-600 hover:bg-yellow-50'
-                              : 'text-green-600 hover:bg-green-50'
-                          }`}
-                          title={category.is_active ? 'Deactivate' : 'Activate'}
-                        >
-                          {category.is_active ? <PowerOff size={16} /> : <Power size={16} />}
-                        </button>
-                        <button
-                          onClick={() => openEditModal(category)}
-                          className="p-1.5 text-orange-600 hover:bg-orange-50 rounded transition-colors"
-                          title="Edit"
-                        >
-                          <EditIcon size={16} />
-                        </button>
-                        <button
-                          onClick={() => handleSoftDelete(category.id)}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {/* ✅ PERMISSION: Block/Unblock (toggle status) */}
+                        <CanAccess permission="categories.block">
+                          <button
+                            onClick={() => handleToggleStatus(category)}
+                            className={`p-1.5 rounded transition-colors ${
+                              category.is_active
+                                ? 'text-yellow-600 hover:bg-yellow-50'
+                                : 'text-green-600 hover:bg-green-50'
+                            }`}
+                            title={category.is_active ? 'Deactivate' : 'Activate'}
+                          >
+                            {category.is_active ? <PowerOff size={16} /> : <Power size={16} />}
+                          </button>
+                        </CanAccess>
+
+                        {/* ✅ PERMISSION: Edit */}
+                        <CanAccess permission="categories.edit">
+                          <button
+                            onClick={() => openEditModal(category)}
+                            className="p-1.5 text-orange-600 hover:bg-orange-50 rounded transition-colors"
+                            title="Edit"
+                          >
+                            <EditIcon size={16} />
+                          </button>
+                        </CanAccess>
+
+                        {/* ✅ PERMISSION: Delete */}
+                        <CanAccess permission="categories.delete">
+                          <button
+                            onClick={() => handleSoftDelete(category.id)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </CanAccess>
                       </>
                     )}
                   </div>
@@ -327,7 +348,7 @@ export const Categories: React.FC = () => {
         )}
       </div>
 
-      {/* Modals */}
+      {/* Modals - No CanAccess needed here since buttons are already protected */}
       <AddCategoryModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}

@@ -1,3 +1,4 @@
+// src/pages/vendors/PendingApprovals.tsx
 import React, { useState } from 'react';
 import { Clock, CheckCircle, XCircle, Eye } from 'lucide-react';
 import { useApprovals } from '@/hooks/useApprovals';
@@ -7,8 +8,12 @@ import { ApprovalStatus, ApprovalType } from '@/types/enums';
 import type { ApprovalHistory, ApprovalFilters } from '@/types/approval.types';
 import { ApprovalModal } from '@/modals/vendorModals/ApprovalModal';
 import { Pagination } from '@/components/common/Pagination';
+import { CanAccess } from '@/components/CanAccess'; // ✅ Import permission component
+import { usePermissions } from '@/contexts/PermissionContext'; // ✅ Import hook
+import toast from 'react-hot-toast';
 
 export const PendingApprovals: React.FC = () => {
+  const { hasPermission } = usePermissions(); // ✅ Get permission checker
   const [filters, setFilters] = useState<ApprovalFilters>({ status: ApprovalStatus.PENDING });
   const [selectedApproval, setSelectedApproval] = useState<ApprovalHistory | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
@@ -19,20 +24,33 @@ export const PendingApprovals: React.FC = () => {
     pagination.pageSize,
     filters
   );
+
   const handleApprove = async (approvalId: string, adminComment?: string) => {
-    await approvalService.processApproval(approvalId, {
-      status: ApprovalStatus.APPROVED,
-      admin_comment: adminComment,
-    });
-    refetch();
+    try {
+      await approvalService.processApproval(approvalId, {
+        status: ApprovalStatus.APPROVED,
+        admin_comment: adminComment,
+      });
+      toast.success('Approval approved successfully!');
+      refetch();
+    } catch (error) {
+      toast.error('Failed to approve');
+      throw error;
+    }
   };
 
   const handleReject = async (approvalId: string, adminComment: string) => {
-    await approvalService.processApproval(approvalId, {
-      status: ApprovalStatus.REJECTED,
-      admin_comment: adminComment,
-    });
-    refetch();
+    try {
+      await approvalService.processApproval(approvalId, {
+        status: ApprovalStatus.REJECTED,
+        admin_comment: adminComment,
+      });
+      toast.success('Approval rejected successfully!');
+      refetch();
+    } catch (error) {
+      toast.error('Failed to reject');
+      throw error;
+    }
   };
 
   const openApprovalModal = (approval: ApprovalHistory) => {
@@ -62,6 +80,34 @@ export const PendingApprovals: React.FC = () => {
     }
   };
 
+  // ✅ Check if user can see specific tabs
+  const canViewPending = hasPermission('approvals.view_pending');
+  const canViewApproved = hasPermission('approvals.view_approved');
+  const canViewRejected = hasPermission('approvals.view_rejected');
+
+  // ✅ Auto-switch to first accessible tab if current is restricted
+  React.useEffect(() => {
+    if (filters.status === ApprovalStatus.PENDING && !canViewPending) {
+      if (canViewApproved) {
+        setFilters({ status: ApprovalStatus.APPROVED });
+      } else if (canViewRejected) {
+        setFilters({ status: ApprovalStatus.REJECTED });
+      }
+    } else if (filters.status === ApprovalStatus.APPROVED && !canViewApproved) {
+      if (canViewPending) {
+        setFilters({ status: ApprovalStatus.PENDING });
+      } else if (canViewRejected) {
+        setFilters({ status: ApprovalStatus.REJECTED });
+      }
+    } else if (filters.status === ApprovalStatus.REJECTED && !canViewRejected) {
+      if (canViewPending) {
+        setFilters({ status: ApprovalStatus.PENDING });
+      } else if (canViewApproved) {
+        setFilters({ status: ApprovalStatus.APPROVED });
+      }
+    }
+  }, [filters.status, canViewPending, canViewApproved, canViewRejected]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -72,43 +118,54 @@ export const PendingApprovals: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-600">
-            {meta.total} pending approval{meta.total !== 1 ? 's' : ''}
+            {meta?.total || 0} pending approval{(meta?.total || 0) !== 1 ? 's' : ''}
           </span>
         </div>
       </div>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs - Only show tabs user has permission to access */}
       <div className="flex gap-2 border-b border-gray-200">
-        <button
-          onClick={() => setFilters({ status: ApprovalStatus.PENDING })}
-          className={`px-4 py-2 text-sm font-medium transition-colors ${
-            filters.status === ApprovalStatus.PENDING
-              ? 'border-b-2 border-orange-600 text-orange-600'
-              : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          Pending
-        </button>
-        <button
-          onClick={() => setFilters({ status: ApprovalStatus.APPROVED })}
-          className={`px-4 py-2 text-sm font-medium transition-colors ${
-            filters.status === ApprovalStatus.APPROVED
-              ? 'border-b-2 border-orange-600 text-orange-600'
-              : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          Approved
-        </button>
-        <button
-          onClick={() => setFilters({ status: ApprovalStatus.REJECTED })}
-          className={`px-4 py-2 text-sm font-medium transition-colors ${
-            filters.status === ApprovalStatus.REJECTED
-              ? 'border-b-2 border-orange-600 text-orange-600'
-              : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          Rejected
-        </button>
+        {/* ✅ PERMISSION: Pending Tab */}
+        <CanAccess permission="approvals.view_pending">
+          <button
+            onClick={() => setFilters({ status: ApprovalStatus.PENDING })}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              filters.status === ApprovalStatus.PENDING
+                ? 'border-b-2 border-orange-600 text-orange-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Pending
+          </button>
+        </CanAccess>
+
+        {/* ✅ PERMISSION: Approved Tab */}
+        <CanAccess permission="approvals.view_approved">
+          <button
+            onClick={() => setFilters({ status: ApprovalStatus.APPROVED })}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              filters.status === ApprovalStatus.APPROVED
+                ? 'border-b-2 border-orange-600 text-orange-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Approved
+          </button>
+        </CanAccess>
+
+        {/* ✅ PERMISSION: Rejected Tab */}
+        <CanAccess permission="approvals.view_rejected">
+          <button
+            onClick={() => setFilters({ status: ApprovalStatus.REJECTED })}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              filters.status === ApprovalStatus.REJECTED
+                ? 'border-b-2 border-orange-600 text-orange-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Rejected
+          </button>
+        </CanAccess>
       </div>
 
       {/* Approvals List */}
@@ -124,6 +181,11 @@ export const PendingApprovals: React.FC = () => {
         ) : approvals?.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-gray-500">
             <p className="text-lg">No approvals found</p>
+            <p className="text-sm text-gray-400 mt-1">
+              {filters.status === ApprovalStatus.PENDING && 'No pending approvals at the moment'}
+              {filters.status === ApprovalStatus.APPROVED && 'No approved items yet'}
+              {filters.status === ApprovalStatus.REJECTED && 'No rejected items yet'}
+            </p>
           </div>
         ) : (
           <>
@@ -150,33 +212,46 @@ export const PendingApprovals: React.FC = () => {
                         </p>
                       )}
                     </div>
+
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => openApprovalModal(approval)}
-                        className="flex items-center gap-1 px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                      >
-                        <Eye size={16} />
-                        Review
-                      </button>
+                      {/* ✅ PERMISSION: Review Button */}
+                      <CanAccess permission="approvals.review">
+                        <button
+                          onClick={() => openApprovalModal(approval)}
+                          className="flex items-center gap-1 px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        >
+                          <Eye size={16} />
+                          Review
+                        </button>
+                      </CanAccess>
+
+                      {/* ✅ Only show approve/reject for pending items */}
                       {approval.status === ApprovalStatus.PENDING && (
                         <>
-                          <button
-                            onClick={() => handleApprove(approval.id)}
-                            className="flex items-center gap-1 px-3 py-1 text-sm text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                          >
-                            <CheckCircle size={16} />
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => {
-                              const comment = prompt('Rejection reason:');
-                              if (comment) handleReject(approval.id, comment);
-                            }}
-                            className="flex items-center gap-1 px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          >
-                            <XCircle size={16} />
-                            Reject
-                          </button>
+                          {/* ✅ PERMISSION: Approve Button */}
+                          <CanAccess permission="approvals.approve">
+                            <button
+                              onClick={() => handleApprove(approval.id)}
+                              className="flex items-center gap-1 px-3 py-1 text-sm text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                            >
+                              <CheckCircle size={16} />
+                              Approve
+                            </button>
+                          </CanAccess>
+
+                          {/* ✅ PERMISSION: Reject Button */}
+                          <CanAccess permission="approvals.reject">
+                            <button
+                              onClick={() => {
+                                const comment = prompt('Rejection reason:');
+                                if (comment) handleReject(approval.id, comment);
+                              }}
+                              className="flex items-center gap-1 px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            >
+                              <XCircle size={16} />
+                              Reject
+                            </button>
+                          </CanAccess>
                         </>
                       )}
                     </div>
@@ -185,14 +260,16 @@ export const PendingApprovals: React.FC = () => {
               ))}
             </div>
 
-            <Pagination
-              currentPage={meta.page}
-              totalPages={meta.totalPages}
-              totalItems={meta.total}
-              pageSize={meta.limit}
-              onPageChange={pagination.goToPage}
-              onPageSizeChange={pagination.setPageSize}
-            />
+            {meta && (
+              <Pagination
+                currentPage={meta.page}
+                totalPages={meta.totalPages}
+                totalItems={meta.total}
+                pageSize={meta.limit}
+                onPageChange={pagination.goToPage}
+                onPageSizeChange={pagination.setPageSize}
+              />
+            )}
           </>
         )}
       </div>

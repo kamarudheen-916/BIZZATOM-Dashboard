@@ -7,20 +7,27 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "@/config/paths";
 import companyLogo from "@/assets/logo.svg";
 import toast from "react-hot-toast";
+import { usePermissions } from "@/contexts/PermissionContext";
 
 export default function Login() {
-  const [email, setEmail] = useState("admin@gmail.com"); // for easier testing
-  const [password, setPassword] = useState("qwerty123"); // for easier testing
+  const [email, setEmail] = useState("admin@gmail.com");
+  const [password, setPassword] = useState("qwerty123");
   const location = useLocation();
-  const from = (location.state as any)?.from || PATHS.dashboard; 
+  const from = (location.state as any)?.from || PATHS.dashboard;
   const dispatch = useDispatch<AppDispatch>();
   const nav = useNavigate();
   const { status, error } = useSelector((s: RootState) => s.auth);
+  const { setUserPermissions } = usePermissions(); // ✅ Get permission setter
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await dispatch(login({ email, password }));
+    
     if (login.fulfilled.match(res)) {
-      nav(from, { replace: true }); // redirect to the page user intended to visit
+      // ✅ Set permissions in context
+      setUserPermissions(res.payload.user);
+      
+      nav(from, { replace: true });
       toast.success("Login successful");
     } else {
       toast.error(error || "Login failed");
@@ -29,19 +36,16 @@ export default function Login() {
 
   return (
     <main className="min-h-screen relative">
-      {/* Background image with dark overlay */}
       <div
         className="absolute inset-0 bg-center bg-cover"
         style={{ backgroundImage: "url('/assets/login-bg.jpg')" }}
       />
       <div className="absolute inset-0 bg-gray-900/60" />
 
-      {/* Centered card */}
       <section className="relative z-10 flex min-h-screen items-center justify-center p-4">
         <div className="w-full max-w-md">
           <div className="rounded-2xl bg-white backdrop-blur border border-orange-100 shadow-xl">
             <div className="px-8 pt-8 text-center">
-              {/* Company logo */}
               <div className="flex justify-center">
                 <img
                   src={`${companyLogo}`}
@@ -74,7 +78,8 @@ export default function Login() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-2 block w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500"
+                  disabled={status === "loading"}
+                  className="mt-2 block w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
                   placeholder="admin@example.com"
                 />
               </div>
@@ -87,12 +92,6 @@ export default function Login() {
                   >
                     Password
                   </label>
-                  {/* <a
-                    href="/auth/forgot"
-                    className="text-sm text-orange-600 hover:text-orange-500"
-                  >
-                    Forgot password?
-                  </a> */}
                 </div>
                 <input
                   id="password"
@@ -102,37 +101,19 @@ export default function Login() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-2 block w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500"
+                  disabled={status === "loading"}
+                  className="mt-2 block w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
                   placeholder="••••••••"
                 />
               </div>
 
-              {/* <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-gray-300 bg-white text-orange-600 focus:ring-orange-500"
-                  />
-                  <span className="text-sm text-gray-600">Remember me</span>
-                </label>
-              </div> */}
-
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2.5 text-white font-medium hover:bg-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/30"
+                disabled={status === "loading"}
+                className="w-full inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2.5 text-white font-medium hover:bg-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Log in to your account
+                {status === "loading" ? "Logging in..." : "Log in to your account"}
               </button>
-
-              {/* <p className="text-center text-sm text-gray-600">
-                Don't have an account?{" "}
-                <a
-                  href="/auth/register"
-                  className="text-orange-600 hover:text-orange-500"
-                >
-                  Create one
-                </a>
-              </p> */}
             </form>
           </div>
         </div>
