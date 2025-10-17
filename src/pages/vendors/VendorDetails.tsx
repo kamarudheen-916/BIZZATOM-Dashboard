@@ -1,10 +1,13 @@
+// src/pages/vendors/VendorDetails.tsx
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Store, MapPin, Phone, Mail, Globe, Star, Calendar } from 'lucide-react';
+import { ArrowLeft, Store, MapPin, Phone, Mail, Star, Calendar } from 'lucide-react';
 import { useVendorDetails } from '@/hooks/useVendorDetails';
 import { UserStatus } from '@/types/enums';
+import { CanAccess } from '@/components/CanAccess'; // ✅ Import permission component
+import { usePermissions } from '@/contexts/PermissionContext'; // ✅ Import hook
 
-// Tab components (we'll create these next)
+// Tab components
 import { OverviewTab } from '@/components/vendor/tabs/OverviewTab';
 import { ProfileTab } from '@/components/vendor/tabs/ProfileTab';
 import { WalletTab } from '@/components/vendor/tabs/WalletTab';
@@ -13,16 +16,76 @@ import { PromotionsTab } from '@/components/vendor/tabs/PromotionsTab';
 import { PaymentMethodsTab } from '@/components/vendor/tabs/PaymentMethodsTab';
 import { ShopImagesTab } from '@/components/vendor/tabs/ShopImagesTab';
 import { BusinessHoursTab } from '@/components/vendor/tabs/BusinessHoursTab';
-// import { FavoriteUsersTab } from '@/components/vendor/tabs/FavoriteUsersTab';
 
-type TabKey = 'overview' | 'profile' | 'wallet' | 'offers' | 'promotions' | 'payment-methods' | 'shop-images' | 'business-hours' | 'favorite-users';
+type TabKey = 'overview' | 'profile' | 'wallet' | 'offers' | 'promotions' | 'payment-methods' | 'shop-images' | 'business-hours';
 
 export const VendorDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermission } = usePermissions(); // ✅ Get permission checker
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
 
   const { vendor, loading, error, refetch } = useVendorDetails(id || null);
+
+  // ✅ Define tabs with their permission requirements
+  const tabs = [
+    { 
+      key: 'overview', 
+      label: 'Overview', 
+      permission: null // Always visible
+    },
+    { 
+      key: 'profile', 
+      label: 'Profile Details', 
+      permission: 'vendors.manage_profile' 
+    },
+    { 
+      key: 'wallet', 
+      label: 'Wallet & Coins', 
+      permission: 'vendors.manage_wallet' 
+    },
+    { 
+      key: 'offers', 
+      label: 'Offers', 
+      permission: 'vendors.manage_offers' 
+    },
+    { 
+      key: 'promotions', 
+      label: 'Promotions', 
+      permission: 'vendors.manage_promotions' 
+    },
+    { 
+      key: 'payment-methods', 
+      label: 'Payment Methods', 
+      permission: 'vendors.manage_payment' 
+    },
+    { 
+      key: 'shop-images', 
+      label: 'Shop Images', 
+      permission: 'vendors.manage_images' 
+    },
+    { 
+      key: 'business-hours', 
+      label: 'Business Hours', 
+      permission: 'vendors.manage_hours' 
+    },
+  ];
+
+  // ✅ Filter tabs based on permissions
+  const visibleTabs = tabs.filter(tab => 
+    !tab.permission || hasPermission(tab.permission)
+  );
+
+  // ✅ Auto-select first visible tab if current tab is not accessible
+  React.useEffect(() => {
+    const currentTab = tabs.find(t => t.key === activeTab);
+    if (currentTab?.permission && !hasPermission(currentTab.permission)) {
+      const firstVisibleTab = visibleTabs[0];
+      if (firstVisibleTab) {
+        setActiveTab(firstVisibleTab.key as TabKey);
+      }
+    }
+  }, [activeTab, visibleTabs, hasPermission]);
 
   if (loading) {
     return (
@@ -45,18 +108,6 @@ export const VendorDetails: React.FC = () => {
       </div>
     );
   }
-
-  const tabs = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'profile', label: 'Profile Details' },
-    { key: 'wallet', label: 'Wallet & Coins' },
-    { key: 'offers', label: 'Offers' },
-    { key: 'promotions', label: 'Promotions' },
-    { key: 'payment-methods', label: 'Payment Methods' },
-    { key: 'shop-images', label: 'Shop Images' },
-    { key: 'business-hours', label: 'Business Hours' },
-    // { key: 'favorite-users', label: 'Favorite Users' },
-  ];
 
   const getStatusBadgeClass = (status: UserStatus) => {
     switch (status) {
@@ -176,7 +227,8 @@ export const VendorDetails: React.FC = () => {
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <div className="border-b border-gray-200">
           <div className="flex overflow-x-auto">
-            {tabs.map((tab) => (
+            {/* ✅ Only show tabs user has permission to access */}
+            {visibleTabs.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key as TabKey)}
@@ -193,15 +245,54 @@ export const VendorDetails: React.FC = () => {
         </div>
 
         <div className="p-6">
+          {/* ✅ Overview - Always visible */}
           {activeTab === 'overview' && <OverviewTab vendor={vendor} />}
-          {activeTab === 'profile' && <ProfileTab vendor={vendor} onUpdate={refetch} />}
-          {activeTab === 'wallet' && <WalletTab vendorId={vendor.id} vendorName={`${vendor.first_name} ${vendor.last_name}`} />}
-          {activeTab === 'offers' && <OffersTab vendorId={vendor.id} />}
-          {activeTab === 'promotions' && <PromotionsTab vendorId={vendor.id} />}
-          {activeTab === 'payment-methods' && <PaymentMethodsTab vendorId={vendor.id} />}
-          {activeTab === 'shop-images' && <ShopImagesTab vendorId={vendor.id} />}
-          {activeTab === 'business-hours' && <BusinessHoursTab currentHours={vendor.business_hours} vendorId={vendor.id} onUpdate={refetch} />}
-          {/* {activeTab === 'favorite-users' && <FavoriteUsersTab vendorId={vendor.id} />} */}
+
+          {/* ✅ Profile - Only if user has permission */}
+          <CanAccess permission="vendors.manage_profile">
+            {activeTab === 'profile' && <ProfileTab vendor={vendor} onUpdate={refetch} />}
+          </CanAccess>
+
+          {/* ✅ Wallet - Only if user has permission */}
+          <CanAccess permission="vendors.manage_wallet">
+            {activeTab === 'wallet' && (
+              <WalletTab 
+                vendorId={vendor.id} 
+                vendorName={`${vendor.first_name} ${vendor.last_name}`} 
+              />
+            )}
+          </CanAccess>
+
+          {/* ✅ Offers - Only if user has permission */}
+          <CanAccess permission="vendors.manage_offers">
+            {activeTab === 'offers' && <OffersTab vendorId={vendor.id} />}
+          </CanAccess>
+
+          {/* ✅ Promotions - Only if user has permission */}
+          <CanAccess permission="vendors.manage_promotions">
+            {activeTab === 'promotions' && <PromotionsTab vendorId={vendor.id} />}
+          </CanAccess>
+
+          {/* ✅ Payment Methods - Only if user has permission */}
+          <CanAccess permission="vendors.manage_payment">
+            {activeTab === 'payment-methods' && <PaymentMethodsTab vendorId={vendor.id} />}
+          </CanAccess>
+
+          {/* ✅ Shop Images - Only if user has permission */}
+          <CanAccess permission="vendors.manage_images">
+            {activeTab === 'shop-images' && <ShopImagesTab vendorId={vendor.id} />}
+          </CanAccess>
+
+          {/* ✅ Business Hours - Only if user has permission */}
+          <CanAccess permission="vendors.manage_hours">
+            {activeTab === 'business-hours' && (
+              <BusinessHoursTab 
+                currentHours={vendor.business_hours} 
+                vendorId={vendor.id} 
+                onUpdate={refetch} 
+              />
+            )}
+          </CanAccess>
         </div>
       </div>
     </div>

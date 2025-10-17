@@ -1,3 +1,4 @@
+// src/pages/vendors/Vendors.tsx
 import React, { useMemo, useState } from "react";
 import {
   Search,
@@ -27,7 +28,9 @@ import { ManageCoinsModal } from "@/modals/vendorModals/ManageCoinsModal";
 import { VendorDetailsModal } from "@/modals/vendorModals/VendorDetailsModal";
 import { VendorActivationModal } from "@/modals/vendorModals/VendorActivationModal";
 import { Pagination } from "@/components/common/Pagination";
+import { CanAccess } from "@/components/CanAccess"; // ✅ Import permission component
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 export const Vendors: React.FC = () => {
   const navigate = useNavigate();
@@ -50,7 +53,6 @@ export const Vendors: React.FC = () => {
     { ...filters, search: searchTerm }
   );
 
-  // Memoize pagination props
   const paginationProps = useMemo(
     () => ({
       currentPage: meta?.page ?? pagination.currentPage ?? 1,
@@ -68,19 +70,36 @@ export const Vendors: React.FC = () => {
   }, [meta]);
 
   const handleAddVendor = async (data: CreateVendorPayload) => {
-    await vendorService.createVendor(data);
-    refetch();
+    try {
+      await vendorService.createVendor(data);
+      toast.success("Vendor created successfully!");
+      refetch();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to create vendor");
+      throw error;
+    }
   };
 
   const handleEditVendor = async (id: string, data: UpdateVendorPayload) => {
-    await vendorService.updateVendor(id, data);
-    refetch();
+    try {
+      await vendorService.updateVendor(id, data);
+      toast.success("Vendor updated successfully!");
+      refetch();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to update vendor");
+      throw error;
+    }
   };
 
   const handleDeleteVendor = async (id: string) => {
     if (confirm("Are you sure you want to delete this vendor?")) {
-      await vendorService.softDeleteVendor(id);
-      refetch();
+      try {
+        await vendorService.softDeleteVendor(id);
+        toast.success("Vendor deleted successfully!");
+        refetch();
+      } catch (error) {
+        toast.error("Failed to delete vendor");
+      }
     }
   };
 
@@ -93,12 +112,18 @@ export const Vendors: React.FC = () => {
         } this vendor?`
       )
     ) {
-      if (isBlocked) {
-        await vendorService.unblockVendor(vendor.id);
-      } else {
-        await vendorService.blockVendor(vendor.id);
+      try {
+        if (isBlocked) {
+          await vendorService.unblockVendor(vendor.id);
+          toast.success("Vendor unblocked successfully!");
+        } else {
+          await vendorService.blockVendor(vendor.id);
+          toast.success("Vendor blocked successfully!");
+        }
+        refetch();
+      } catch (error) {
+        toast.error(`Failed to ${isBlocked ? "unblock" : "block"} vendor`);
       }
-      refetch();
     }
   };
 
@@ -106,12 +131,19 @@ export const Vendors: React.FC = () => {
     vendor: VendorDetails,
     approved: boolean
   ) => {
-    if (approved) {
-      await vendorService.activateVendor(vendor.id);
-    } else {
-      await vendorService.rejectVendor(vendor.id);
+    try {
+      if (approved) {
+        await vendorService.activateVendor(vendor.id);
+        toast.success("Vendor activated successfully!");
+      } else {
+        await vendorService.rejectVendor(vendor.id);
+        toast.success("Vendor rejected successfully!");
+      }
+      refetch();
+    } catch (error) {
+      toast.error(`Failed to ${approved ? "activate" : "reject"} vendor`);
+      throw error;
     }
-    refetch();
   };
 
   const openEditModal = (vendor: VendorDetails) => {
@@ -161,37 +193,48 @@ export const Vendors: React.FC = () => {
           </h1>
           <p className="text-gray-600 mt-1">Manage and monitor all vendors</p>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
-        >
-          <Plus size={20} />
-          Add Vendor
-        </button>
+
+        {/* ✅ PERMISSION: Only show "Add Vendor" button if user has create permission */}
+        <CanAccess permission="vendors.create">
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
+          >
+            <Plus size={20} />
+            Add Vendor
+          </button>
+        </CanAccess>
       </div>
 
       {/* Search and Filter Bar */}
       <div className="flex items-center gap-4">
-        <div className="flex-1 relative">
-          <Search
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-            size={20}
-          />
-          <input
-            type="text"
-            placeholder="Search vendors by name, email, phone, or business..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-          />
-        </div>
-        <button
-          onClick={() => setShowFilterModal(true)}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-        >
-          <Filter size={20} />
-          Filters
-        </button>
+        {/* ✅ PERMISSION: Only show search if user has search permission */}
+        <CanAccess permission="vendors.search">
+          <div className="flex-1 relative">
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={20}
+            />
+            <input
+              type="text"
+              placeholder="Search vendors by name, email, phone, or business..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            />
+          </div>
+        </CanAccess>
+
+        {/* ✅ PERMISSION: Only show filter button if user has filter permission */}
+        <CanAccess permission="vendors.filter">
+          <button
+            onClick={() => setShowFilterModal(true)}
+            className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            <Filter size={20} />
+            Filters
+          </button>
+        </CanAccess>
       </div>
 
       {/* Vendors Table */}
@@ -250,11 +293,12 @@ export const Vendors: React.FC = () => {
                       className="hover:bg-gray-50 transition-colors"
                     >
                       <td className="px-6 py-4">
-                        {index + 1}
+                        {(pagination.currentPage - 1) * pagination.pageSize + index + 1}
                       </td>
                       <td
                         onClick={() => navigate(`/vendors/${vendor.id}`)}
-                        className="px-6 py-4 cursor-pointer">
+                        className="px-6 py-4 cursor-pointer"
+                      >
                         <div className="flex items-center">
                           <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center">
                             <span className="text-orange-600 font-semibold">
@@ -308,58 +352,81 @@ export const Vendors: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 text-right text-sm font-medium">
                         <div className="flex items-center justify-end gap-2">
+                          {/* ✅ PERMISSION: Activate - only for pending vendors */}
                           {vendor.status === UserStatus.PENDING && (
-                            <button
-                              onClick={() => openActivationModal(vendor)}
-                              className="text-green-600 hover:text-green-900"
-                              title="Activate"
-                            >
-                              <CheckCircle size={18} />
-                            </button>
+                            <CanAccess permission="vendors.activate">
+                              <button
+                                onClick={() => openActivationModal(vendor)}
+                                className="text-green-600 hover:text-green-900"
+                                title="Activate"
+                              >
+                                <CheckCircle size={18} />
+                              </button>
+                            </CanAccess>
                           )}
-                          <button
-                            onClick={() => openDetailsModal(vendor)}
-                            className="text-blue-600 hover:text-blue-900"
-                            title="View Details"
-                          >
-                            <Eye size={18} />
-                          </button>
-                          <button
-                            onClick={() => openEditModal(vendor)}
-                            className="text-orange-600 hover:text-orange-900"
-                            title="Edit"
-                          >
-                            <EditIcon size={18} />
-                          </button>
-                          <button
-                            onClick={() => openCoinsModal(vendor)}
-                            className="text-purple-600 hover:text-purple-900"
-                            title="Manage Coins"
-                          >
-                            <CoinsIcon size={18} />
-                          </button>
-                          <button
-                            onClick={() => handleBlockVendor(vendor)}
-                            className={
-                              vendor.status === UserStatus.BLOCKED
-                                ? "text-green-600 hover:text-green-900"
-                                : "text-red-600 hover:text-red-900"
-                            }
-                            title={
-                              vendor.status === UserStatus.BLOCKED
-                                ? "Unblock"
-                                : "Block"
-                            }
-                          >
-                            <Ban size={18} />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteVendor(vendor.id)}
-                            className="text-gray-600 hover:text-gray-900"
-                            title="Delete"
-                          >
-                            <Trash2 size={18} />
-                          </button>
+
+                          {/* ✅ PERMISSION: View Details */}
+                          <CanAccess permission="vendors.view_details">
+                            <button
+                              onClick={() => openDetailsModal(vendor)}
+                              className="text-blue-600 hover:text-blue-900"
+                              title="View Details"
+                            >
+                              <Eye size={18} />
+                            </button>
+                          </CanAccess>
+
+                          {/* ✅ PERMISSION: Edit */}
+                          <CanAccess permission="vendors.edit">
+                            <button
+                              onClick={() => openEditModal(vendor)}
+                              className="text-orange-600 hover:text-orange-900"
+                              title="Edit"
+                            >
+                              <EditIcon size={18} />
+                            </button>
+                          </CanAccess>
+
+                          {/* ✅ PERMISSION: Manage Coins */}
+                          <CanAccess permission="vendors.manage_coins">
+                            <button
+                              onClick={() => openCoinsModal(vendor)}
+                              className="text-purple-600 hover:text-purple-900"
+                              title="Manage Coins"
+                            >
+                              <CoinsIcon size={18} />
+                            </button>
+                          </CanAccess>
+
+                          {/* ✅ PERMISSION: Block/Unblock */}
+                          <CanAccess permission="vendors.block">
+                            <button
+                              onClick={() => handleBlockVendor(vendor)}
+                              className={
+                                vendor.status === UserStatus.BLOCKED
+                                  ? "text-green-600 hover:text-green-900"
+                                  : "text-red-600 hover:text-red-900"
+                              }
+                              title={
+                                vendor.status === UserStatus.BLOCKED
+                                  ? "Unblock"
+                                  : "Block"
+                              }
+                            >
+                              <Ban size={18} />
+                            </button>
+                          </CanAccess>
+
+                          {/* ✅ PERMISSION: Delete */}
+                          <CanAccess permission="vendors.delete">
+                            <button
+                              onClick={() => handleDeleteVendor(vendor.id)}
+                              className="text-gray-600 hover:text-gray-900"
+                              title="Delete"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </CanAccess>
                         </div>
                       </td>
                     </tr>
@@ -382,7 +449,7 @@ export const Vendors: React.FC = () => {
         )}
       </div>
 
-      {/* Modals */}
+      {/* Modals - No CanAccess needed here since buttons are already protected */}
       <AddVendorModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}

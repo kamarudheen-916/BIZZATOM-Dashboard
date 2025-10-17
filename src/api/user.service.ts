@@ -171,6 +171,20 @@ class UserService {
     );
     return response.data;
   }
+  
+async deductCoins(userId: string, coins: number, reason?: string): Promise<WalletDetails> {
+  const response = await http.post<WalletDetails>(
+    'v1/admin/wallet/deduct-coins',
+    { 
+      points: coins, 
+      userId: userId, 
+      name: reason || 'Admin deduction', 
+      type: 'manual_adjustment' 
+    }
+  );
+  return response.data;
+}
+
 
   async getUserTransactions(
     userId: string, 
@@ -296,6 +310,7 @@ class UserService {
     const response = await http.get<UsersResponse>(`${this.basePath}/all`, { params });
     return response.data;
   }
+  
 }
 
 export const userService = new UserService();
