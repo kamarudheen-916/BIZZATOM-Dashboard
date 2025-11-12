@@ -11,4 +11,6 @@ export const PATHS = {
   admins: "/admins",
   categories: "/categories",
   roles: "/roles",
+  leads: "/leads",
+  leadsDetails: "/leads/:id",
 };

@@ -1,4 +1,3 @@
-// src/shared/Sidebar.tsx
 import React, { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -14,6 +13,7 @@ import {
   X,
   ClipboardCheck,
   Settings,
+  Phone, // ✅ ADD PHONE ICON FOR LEADS
 } from "lucide-react";
 import { PATHS } from "@/config/paths";
 import { logout } from "@/store/authSlice";
@@ -27,7 +27,7 @@ type MenuItem = {
   label: string;
   to: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-  permission: string; // ✅ Add permission requirement
+  permission: string;
 };
 
 const menuItems: MenuItem[] = [
@@ -66,6 +66,16 @@ const menuItems: MenuItem[] = [
     icon: Folder,
     permission: "categories.view"
   },
+  
+  // ✅ ADD LEADS MENU ITEM
+  { 
+    id: "leads", 
+    label: "Lead Management", 
+    to: PATHS.leads, 
+    icon: Phone,
+    permission: "leads.view"
+  },
+
   { 
     id: "admins", 
     label: "Admin Management", 
@@ -100,12 +110,12 @@ export function Sidebar() {
   const [isOpen, setIsOpen] = useState(true);
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-  const { hasPermission, clearPermissions, user } = usePermissions(); // ✅ Get permissions
+  const { hasPermission, clearPermissions, user } = usePermissions();
 
   const handleLogout = async () => {
     try {
       await dispatch(logout());
-      clearPermissions(); // ✅ Clear permissions
+      clearPermissions();
       navigate(PATHS.login || "/login");
       toast.success("Logged out successfully");
     } catch (error) {

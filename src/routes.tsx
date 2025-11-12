@@ -21,6 +21,7 @@ import { useEffect } from "react";
 import { initAuth } from "./store/authSlice";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "./store";
+import { LeadsPage } from "./pages/Leads/Leads";
 
 export default function AppRoutes() {
   const dispatch = useDispatch<AppDispatch>();
@@ -121,6 +122,16 @@ export default function AppRoutes() {
             }
           />
 
+             {/* ✅ NEW LEADS ROUTE */}
+          <Route
+            path={PATHS.leads}
+            element={
+              <ProtectedRoute permission="leads.view">
+                <LeadsPage />
+              </ProtectedRoute>
+            }
+          />
+
           {/* ✅ New Role Management Route */}
           <Route
             path="/roles"
@@ -138,14 +149,3 @@ export default function AppRoutes() {
     </Routes>
   );
 }
-
-// // ✅ Helper component for nested permission checks
-// function PermissionRoute({
-//   permission,
-//   children,
-// }: {
-//   permission: string;
-//   children: React.ReactNode;
-// }) {
-//   return <ProtectedRoute permission={permission}>{children}</ProtectedRoute>;
-// }
