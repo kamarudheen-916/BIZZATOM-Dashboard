@@ -1,164 +1,308 @@
 import React from 'react';
-import { StatsCard } from '@/components/StartsCard'; 
-import { Chart } from '@/components/Chart';
-import { RecentActivity } from '@/components/RecentActivity';
-import { QuickActions } from '@/components/QuickActions';
-import { 
-  Users, 
-  Store, 
-  DollarSign, 
-  TrendingUp,
-  ShoppingBag,
-  Star,
+import {
+  Users,
+  Store,
+  CheckCircle,
   AlertCircle,
-  CheckCircle
+  TrendingUp,
+  DollarSign,
+  Bell,
+  BarChart3,
+  RefreshCw,
+  FileSpreadsheet,
+  UserCheck,
+  Clock,
 } from 'lucide-react';
-
+import { useDashboard } from '@/hooks/useDashboard';
+import { useLeadAnalytics } from '@/hooks/useLeadAnalytics'; // ✅ NEW
+import { StatsCard } from '@/components/dashboard/StatsCard';
+import { RecentTable } from '@/components/dashboard/RecentTable';
+import { UserGrowthChart } from '@/components/dashboard/UserGrowthChart';
+import { VendorGrowthChart } from '@/components/dashboard/VendorGrowthChart';
+import { CategoryDistributionChart } from '@/components/dashboard/CategoryDistributionChart';
+import { WalletTrendChart } from '@/components/dashboard/WalletTrendChart';
+import { LeadStatusChart } from '@/components/dashboard/LeadStatusChart'; // ✅ NEW
+import { TelecallerPerformanceTable } from '@/components/dashboard/TelecallerPerformanceTable';  // ✅ NEW
+import { format } from 'date-fns';
 
 export const Dashboard: React.FC = () => {
-  const stats = [
-    {
-      title: 'Total Users',
-      value: '12,549',
-      change: '+12%',
-      changeType: 'increase' as const,
-      icon: Users,
-      color: 'orange'
-    },
-    {
-      title: 'Active Vendors',
-      value: '1,247',
-      change: '+8%',
-      changeType: 'increase' as const,
-      icon: Store,
-      color: 'orange'
-    },
-    {
-      title: 'Total Revenue',
-      value: '$847,230',
-      change: '+15%',
-      changeType: 'increase' as const,
-      icon: DollarSign,
-      color: 'orange'
-    },
-    {
-      title: 'Transactions',
-      value: '45,672',
-      change: '-3%',
-      changeType: 'decrease' as const,
-      icon: TrendingUp,
-      color: 'orange'
-    }
-  ];
+  const { stats, chartData, loading, error, refetch } = useDashboard();
+  const { leadStats, loadingLeads } = useLeadAnalytics(); // ✅ NEW
+  const [autoRefresh, setAutoRefresh] = React.useState(true);
 
+  // Auto-refresh every 60 seconds
+  React.useEffect(() => {
+    if (!autoRefresh) return;
 
-  const recentActivities = [
-    {
-      id: 1,
-      type: 'user',
-      message: 'New user registration: john.doe@email.com',
-      time: '2 minutes ago',
-      icon: Users,
-      color: 'orange'
-    },
-    {
-      id: 2,
-      type: 'vendor',
-      message: 'Vendor "Green Grocers" submitted verification documents',
-      time: '15 minutes ago',
-      icon: Store,
-      color: 'orange'
-    },
-    {
-      id: 3,
-      type: 'transaction',
-      message: 'High-value transaction completed: $2,450',
-      time: '32 minutes ago',
-      icon: DollarSign,
-      color: 'orange'
-    },
-    {
-      id: 4,
-      type: 'alert',
-      message: 'System maintenance scheduled for tonight',
-      time: '1 hour ago',
-      icon: AlertCircle,
-      color: 'orange'
-    }
-  ];
+    const interval = setInterval(() => {
+      refetch();
+    }, 60000);
 
+    return () => clearInterval(interval);
+  }, [autoRefresh, refetch]);
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center py-12 text-red-600">
+        <p>{error}</p>
+      </div>
+    );
+  }
+
+  if (loading || !stats) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
+      </div>
+    );
+  }
+
+  // Prepare recent registrations data
+  const registrationRows = stats.recentRegistrations.map((reg, idx) => ({
+    NO: idx + 1,
+    Name: reg.name,
+    Role: reg.role.charAt(0).toUpperCase() + reg.role.slice(1),
+    'Joined Date': format(new Date(reg.createdAt), 'MMM dd, yyyy'),
+  }));
+
+  // Prepare recent approvals data
+  const approvalRows = stats.recentVendorApprovals.map((approval, idx) => ({
+    NO: idx + 1,
+    'Business Name': approval.businessName,
+    Status: approval.status.charAt(0).toUpperCase() + approval.status.slice(1),
+    'Approved Date': approval.approvedAt
+      ? format(new Date(approval.approvedAt), 'MMM dd, yyyy')
+      : '-',
+  }));
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header with Refresh */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
-          <p className="text-gray-600 mt-1">Welcome back! Here's what's happening with Bizzatom today.</p>
+          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+          <p className="text-gray-600 mt-1">Welcome back! Here's your system overview.</p>
         </div>
-        <div className="flex items-center space-x-3">
-          <div className="bg-orange-100 text-orange-800 px-4 py-2 rounded-lg flex items-center space-x-2">
-            <CheckCircle size={16} />
-            <span className="text-sm font-medium">All Systems Operational</span>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => refetch()}
+            className="p-2 hover:bg-gray-100 rounded-lg transition"
+            title="Refresh data"
+          >
+            <RefreshCw className="w-5 h-5 text-gray-600" />
+          </button>
+          <label className="flex items-center gap-2 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+              className="w-4 h-4 rounded"
+            />
+            Auto-refresh
+          </label>
+        </div>
+      </div>
+
+      {/* ✅ LEAD MANAGEMENT STATS (NEW) */}
+      {leadStats && (
+        <>
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Lead Management</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatsCard
+                title="Total Leads"
+                value={leadStats.totalLeads}
+                icon={FileSpreadsheet}
+                bgColor="bg-blue-100"
+                textColor="text-blue-600"
+                navigateTo="/leads"
+                clickable
+              />
+              <StatsCard
+                title="Assigned Leads"
+                value={leadStats.assignedLeads}
+                icon={UserCheck}
+                bgColor="bg-green-100"
+                textColor="text-green-600"
+                navigateTo="/leads?status=assigned"
+                clickable
+              />
+              <StatsCard
+                title="Pending Leads"
+                value={leadStats.pendingLeads}
+                icon={Clock}
+                bgColor="bg-yellow-100"
+                textColor="text-yellow-600"
+                navigateTo="/leads?status=pending"
+                clickable
+              />
+              <StatsCard
+                title="Accepted Today"
+                value={leadStats.acceptedToday}
+                icon={CheckCircle}
+                bgColor="bg-green-100"
+                textColor="text-green-600"
+                trend={{ value: leadStats.acceptedToday, direction: 'up' }}
+              />
+            </div>
           </div>
-        </div>
-      </div>
 
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, index) => (
-          <StatsCard key={index} {...stat} />
-        ))}
-      </div>
-
-
-      {/* Charts and Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <Chart />
-        </div>
-        <div>
-          <QuickActions />
-        </div>
-      </div>
-
-
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2">
-          <RecentActivity activities={recentActivities} />
-        </div>
-        <div className="bg-white rounded-2xl shadow-lg p-6 border border-orange-100">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">System Health</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Server Status</span>
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                <span className="text-sm text-orange-600 font-medium">Online</span>
+          {/* Lead Status Distribution Chart */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <LeadStatusChart data={leadStats.statusDistribution} />
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                Quick Stats
+              </h3>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Acceptance Rate</span>
+                  <span className="text-green-600 font-semibold">
+                    {leadStats.acceptanceRate}%
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Rejection Rate</span>
+                  <span className="text-red-600 font-semibold">
+                    {leadStats.rejectionRate}%
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Active Telecallers</span>
+                  <span className="text-blue-600 font-semibold">
+                    {leadStats.activeTelecallers}
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Database</span>
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                <span className="text-sm text-orange-600 font-medium">Connected</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Payment Gateway</span>
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
-                <span className="text-sm text-amber-600 font-medium">Maintenance</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">API Response</span>
-              <span className="text-sm text-gray-900 font-medium">142ms</span>
             </div>
           </div>
+
+          {/* Telecaller Performance Table */}
+          <TelecallerPerformanceTable data={leadStats.telecallerPerformance} />
+        </>
+      )}
+
+      {/* ✅ USER & VENDOR STATS (CLICKABLE) */}
+      <div>
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">User & Vendor Management</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatsCard
+            title="Total Users"
+            value={stats.totalUsers}
+            icon={Users}
+            bgColor="bg-blue-100"
+            textColor="text-blue-600"
+            trend={{ value: stats.newUsersThisMonth, direction: 'up' }}
+            navigateTo="/users"
+            clickable
+          />
+          <StatsCard
+            title="Total Vendors"
+            value={stats.totalVendors}
+            icon={Store}
+            bgColor="bg-orange-100"
+            textColor="text-orange-600"
+            trend={{ value: stats.approvedVendors, direction: 'up' }}
+            navigateTo="/vendors"
+            clickable
+          />
+          <StatsCard
+            title="Pending Approvals"
+            value={stats.pendingApprovals}
+            icon={AlertCircle}
+            bgColor="bg-yellow-100"
+            textColor="text-yellow-600"
+            navigateTo="/pending-approvals"
+            clickable
+          />
+          <StatsCard
+            title="KYC Verified"
+            value={stats.kycVerifiedVendors}
+            icon={CheckCircle}
+            bgColor="bg-green-100"
+            textColor="text-green-600"
+            navigateTo="/vendors?kyc=verified"
+            clickable
+          />
         </div>
+      </div>
+
+      {/* Secondary Stats Grid (Clickable) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatsCard
+          title="New Users Today"
+          value={stats.newUsersToday}
+          icon={TrendingUp}
+          bgColor="bg-purple-100"
+          textColor="text-purple-600"
+          navigateTo="/users?filter=today"
+          clickable
+        />
+        <StatsCard
+          title="Categories"
+          value={stats.totalCategories}
+          icon={BarChart3}
+          bgColor="bg-pink-100"
+          textColor="text-pink-600"
+          navigateTo="/categories"
+          clickable
+        />
+        <StatsCard
+          title="Notifications Sent"
+          value={stats.notificationsSentToday}
+          icon={Bell}
+          bgColor="bg-indigo-100"
+          textColor="text-indigo-600"
+          navigateTo="/notifications"
+          clickable
+        />
+        <StatsCard
+          title="Active Wallets"
+          value={stats.activeWallets}
+          icon={DollarSign}
+          bgColor="bg-green-100"
+          textColor="text-green-600"
+        />
+      </div>
+
+      {/* Charts Grid (2x2) */}
+      {chartData && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <UserGrowthChart
+            data={chartData.userGrowth}
+            title="User Growth (Last 7 Days)"
+          />
+          <VendorGrowthChart
+            data={chartData.vendorGrowth}
+            title="Vendor Registrations (Last 7 Days)"
+          />
+          <CategoryDistributionChart
+            data={chartData.categoryDistribution}
+            title="Vendors by Category"
+          />
+          <WalletTrendChart
+            data={chartData.walletTrend}
+            title="Wallet Transactions (Last 7 Days)"
+          />
+        </div>
+      )}
+
+      {/* Recent Activities Tables */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <RecentTable
+          title="Recent Registrations"
+          headers={['NO.', 'Name', 'Role', 'Joined Date']}
+          rows={registrationRows}
+          loading={loading}
+          emptyMessage="No recent registrations"
+        />
+        <RecentTable
+          title="Recent Vendor Approvals"
+          headers={['NO.', 'Business Name', 'Status', 'Approved Date']}
+          rows={approvalRows}
+          loading={loading}
+          emptyMessage="No recent approvals"
+        />
       </div>
     </div>
   );
