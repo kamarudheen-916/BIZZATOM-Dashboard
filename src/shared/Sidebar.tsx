@@ -1,3 +1,5 @@
+// src/layouts/Sidebar.tsx
+
 import React, { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -13,7 +15,12 @@ import {
   X,
   ClipboardCheck,
   Settings,
-  Phone, // ✅ ADD PHONE ICON FOR LEADS
+  Phone,
+  MapPin,
+  Clock,
+  ChevronDown,
+  ChevronRight,
+  UserCog, // ✅ Icon for Role Management
 } from "lucide-react";
 import { PATHS } from "@/config/paths";
 import { logout } from "@/store/authSlice";
@@ -30,6 +37,15 @@ type MenuItem = {
   permission: string;
 };
 
+type MenuItemWithChildren = {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  permission: string;
+  children: MenuItem[];
+};
+
+// ✅ UPDATED: Removed Loyalty and Roles from main menu
 const menuItems: MenuItem[] = [
   { 
     id: "dashboard", 
@@ -66,8 +82,6 @@ const menuItems: MenuItem[] = [
     icon: Folder,
     permission: "categories.view"
   },
-  
-  // ✅ ADD LEADS MENU ITEM
   { 
     id: "leads", 
     label: "Lead Management", 
@@ -75,7 +89,6 @@ const menuItems: MenuItem[] = [
     icon: Phone,
     permission: "leads.view"
   },
-
   { 
     id: "admins", 
     label: "Admin Management", 
@@ -90,24 +103,49 @@ const menuItems: MenuItem[] = [
     icon: Bell,
     permission: "notifications.view"
   },
-  { 
-    id: "loyalty", 
-    label: "Loyalty Settings", 
-    to: PATHS.loyalty, 
-    icon: Heart,
-    permission: "loyalty.view"
-  },
-  { 
-    id: "roles", 
-    label: "Role Management", 
-    to: PATHS.roles || "/roles", 
-    icon: Settings,
-    permission: "roles.view"
-  },
 ];
+
+// ✅ UPDATED: Settings menu with all settings children
+const settingsMenu: MenuItemWithChildren = {
+  id: "settings",
+  label: "Settings",
+  icon: Settings,
+  permission: "admin.manage_settings", // Parent permission
+  children: [
+    {
+      id: "location-pricing",
+      label: "Location Pricing",
+      to: "/settings/pricing/location",
+      icon: MapPin,
+      permission: "admin.manage_settings",
+    },
+    {
+      id: "time-slot-pricing",
+      label: "Peak Time Pricing",
+      to: "/settings/pricing/time-slots",
+      icon: Clock,
+      permission: "admin.manage_settings",
+    },
+    {
+      id: "loyalty",
+      label: "Loyalty Settings",
+      to: PATHS.loyalty,
+      icon: Heart,
+      permission: "loyalty.view",
+    },
+    {
+      id: "roles",
+      label: "Role Management",
+      to: PATHS.roles || "/roles",
+      icon: UserCog,
+      permission: "roles.view",
+    },
+  ],
+};
 
 export function Sidebar() {
   const [isOpen, setIsOpen] = useState(true);
+  const [settingsExpanded, setSettingsExpanded] = useState(false);
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const { hasPermission, clearPermissions, user } = usePermissions();
@@ -123,8 +161,18 @@ export function Sidebar() {
     }
   };
 
-  // ✅ Filter menu items based on permissions
+  // Filter menu items based on permissions
   const visibleMenuItems = menuItems.filter((item) => hasPermission(item.permission));
+  
+  // Check if user has access to settings menu (parent or any child)
+  const hasSettingsAccess = 
+    hasPermission(settingsMenu.permission) || 
+    settingsMenu.children.some(child => hasPermission(child.permission));
+  
+  // Filter settings children based on permissions
+  const visibleSettingsChildren = settingsMenu.children.filter((item) => 
+    hasPermission(item.permission)
+  );
 
   const itemBase =
     "w-full flex items-center px-3 py-3 mb-2 rounded-xl transition-all duration-200 group";
@@ -156,7 +204,7 @@ export function Sidebar() {
         </button>
       </div>
 
-      {/* User info - only show when expanded */}
+      {/* User info */}
       {isOpen && user && (
         <div className="px-4 py-3 border-b border-orange-100">
           <div className="flex items-center space-x-3">
@@ -173,30 +221,83 @@ export function Sidebar() {
         </div>
       )}
 
-      {/* Menu - with flex-1 to take remaining space */}
+      {/* Menu */}
       <nav className="mt-6 px-4 flex-1 overflow-y-auto">
-        {visibleMenuItems.length === 0 ? (
+        {visibleMenuItems.length === 0 && !hasSettingsAccess ? (
           <div className="text-center text-gray-500 text-sm py-4">
             No accessible pages
           </div>
         ) : (
-          visibleMenuItems.map(({ id, label, to, icon: Icon }) => (
-            <NavLink
-              key={id}
-              to={to}
-              className={({ isActive }) =>
-                `${itemBase} ${isActive ? itemActive : itemInactive}`
-              }
-              end
-            >
-              <Icon size={20} className={`${isOpen ? "mr-3" : "mx-auto"}`} />
-              {isOpen && <span className="font-medium text-sm">{label}</span>}
-            </NavLink>
-          ))
+          <>
+            {/* Regular menu items */}
+            {visibleMenuItems.map(({ id, label, to, icon: Icon }) => (
+              <NavLink
+                key={id}
+                to={to}
+                className={({ isActive }) =>
+                  `${itemBase} ${isActive ? itemActive : itemInactive}`
+                }
+                end
+              >
+                <Icon size={20} className={`${isOpen ? "mr-3" : "mx-auto"}`} />
+                {isOpen && <span className="font-medium text-sm">{label}</span>}
+              </NavLink>
+            ))}
+
+            {/* ✅ Settings Menu with Collapsible Children */}
+            {hasSettingsAccess && visibleSettingsChildren.length > 0 && (
+              <div className="mb-2">
+                {/* Settings Parent Button */}
+                <button
+                  onClick={() => setSettingsExpanded(!settingsExpanded)}
+                  className={`${itemBase} ${itemInactive}`}
+                >
+                  <settingsMenu.icon 
+                    size={20} 
+                    className={`${isOpen ? "mr-3" : "mx-auto"}`} 
+                  />
+                  {isOpen && (
+                    <>
+                      <span className="font-medium text-sm flex-1 text-left">
+                        {settingsMenu.label}
+                      </span>
+                      {settingsExpanded ? (
+                        <ChevronDown size={16} className="text-gray-400" />
+                      ) : (
+                        <ChevronRight size={16} className="text-gray-400" />
+                      )}
+                    </>
+                  )}
+                </button>
+
+                {/* Settings Children - Only show when expanded and sidebar is open */}
+                {isOpen && settingsExpanded && (
+                  <div className="ml-4 mt-1 space-y-1">
+                    {visibleSettingsChildren.map(({ id, label, to, icon: Icon }) => (
+                      <NavLink
+                        key={id}
+                        to={to}
+                        className={({ isActive }) =>
+                          `flex items-center px-3 py-2 rounded-lg transition-all duration-200 ${
+                            isActive
+                              ? "bg-orange-100 text-orange-600"
+                              : "text-gray-600 hover:bg-orange-50 hover:text-orange-600"
+                          }`
+                        }
+                      >
+                        <Icon size={18} className="mr-3" />
+                        <span className="font-medium text-sm">{label}</span>
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </nav>
 
-      {/* Logout Button - Fixed at bottom */}
+      {/* Logout Button */}
       <div className="px-4 py-4 border-t border-orange-100">
         <button
           onClick={handleLogout}

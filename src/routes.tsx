@@ -22,6 +22,8 @@ import { initAuth } from "./store/authSlice";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "./store";
 import { LeadsPage } from "./pages/Leads/Leads";
+import { LocationPricingSettings } from "./pages/settings/LocationPricingSettings";
+import { TimeSlotPricingSettings } from "./pages/settings/TimeSlotPricingSettings";
 
 export default function AppRoutes() {
   const dispatch = useDispatch<AppDispatch>();
@@ -141,9 +143,28 @@ export default function AppRoutes() {
               </ProtectedRoute>
             }
           />
+
+           {/* ✅ NEW: Pricing Management Routes */}
+          <Route
+            path="/settings/pricing/location"
+            element={
+              <ProtectedRoute permission="admin.manage_settings">
+                <LocationPricingSettings />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/settings/pricing/time-slots"
+            element={
+              <ProtectedRoute permission="admin.manage_settings">
+                <TimeSlotPricingSettings />
+              </ProtectedRoute>
+            }
+          />
         </Route>
       </Route>
-
+      
       {/* 404 */}
       <Route path="*" element={<Navigate to={PATHS.dashboard} replace />} />
     </Routes>
