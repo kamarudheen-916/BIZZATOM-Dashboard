@@ -13,4 +13,6 @@ export const PATHS = {
   roles: "/roles",
   leads: "/leads",
   leadsDetails: "/leads/:id",
+  pricingLocation: "/settings/pricing/location",
+  pricingTimeSlots: "/settings/pricing/time-slots",
 };
