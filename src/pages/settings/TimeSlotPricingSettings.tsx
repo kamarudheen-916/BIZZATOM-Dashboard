@@ -1,28 +1,43 @@
 // src/pages/settings/TimeSlotPricingSettings.tsx
 
-import React, { useState, useEffect } from 'react';
-import { Clock, Plus, Edit2, Trash2, Power, Save, X, AlertCircle } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { pricingService } from '@/api/pricing.service';
-import type { TimeSlot, TimeSlotFormData, UpdateTimeSlotData } from '@/api/pricing.service';
+import React, { useState, useEffect } from "react";
+import {
+  Clock,
+  Plus,
+  Edit2,
+  Trash2,
+  Power,
+  Save,
+  X,
+  AlertCircle,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { pricingService } from "@/api/pricing.service";
+import type {
+  TimeSlot,
+  TimeSlotFormData,
+  UpdateTimeSlotData,
+} from "@/api/pricing.service";
 
 const DAYS_OF_WEEK = [
-  'MONDAY',
-  'TUESDAY',
-  'WEDNESDAY',
-  'THURSDAY',
-  'FRIDAY',
-  'SATURDAY',
-  'SUNDAY',
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+  "SUNDAY",
 ];
 
 export const TimeSlotPricingSettings: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [groupedSlots, setGroupedSlots] = useState<Record<string, TimeSlot[]>>({});
+  const [groupedSlots, setGroupedSlots] = useState<Record<string, TimeSlot[]>>(
+    {}
+  );
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingSlot, setEditingSlot] = useState<TimeSlot | null>(null);
-  const [selectedDay, setSelectedDay] = useState<string>('ALL');
+  const [selectedDay, setSelectedDay] = useState<string>("ALL");
 
   useEffect(() => {
     fetchTimeSlots();
@@ -35,56 +50,56 @@ export const TimeSlotPricingSettings: React.FC = () => {
       setSlots(data.all_slots);
       setGroupedSlots(data.grouped_by_day);
     } catch (error: any) {
-      console.error('Failed to fetch time slots:', error);
-      toast.error('Failed to fetch time slots');
+      console.error("Failed to fetch time slots:", error);
+      toast.error("Failed to fetch time slots");
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this time slot?')) return;
+    if (!confirm("Are you sure you want to delete this time slot?")) return;
 
     try {
       await pricingService.deleteTimeSlot(id);
-      toast.success('Time slot deleted');
+      toast.success("Time slot deleted");
       fetchTimeSlots();
     } catch (error: any) {
-      console.error('Failed to delete time slot:', error);
-      toast.error('Failed to delete time slot');
+      console.error("Failed to delete time slot:", error);
+      toast.error("Failed to delete time slot");
     }
   };
 
   const handleToggle = async (id: string) => {
     try {
       await pricingService.toggleTimeSlot(id);
-      toast.success('Status updated');
+      toast.success("Status updated");
       fetchTimeSlots();
     } catch (error: any) {
-      console.error('Failed to update status:', error);
-      toast.error('Failed to update status');
+      console.error("Failed to update status:", error);
+      toast.error("Failed to update status");
     }
   };
 
-//   const formatTime = (time: string) => {
-//     return time.substring(0, 5); // Convert "09:00:00" to "09:00"
-//   };
+  //   const formatTime = (time: string) => {
+  //     return time.substring(0, 5); // Convert "09:00:00" to "09:00"
+  //   };
 
-//   const getDayColor = (day: string) => {
-//     const colors: Record<string, string> = {
-//       MONDAY: 'bg-blue-100 text-blue-700',
-//       TUESDAY: 'bg-green-100 text-green-700',
-//       WEDNESDAY: 'bg-yellow-100 text-yellow-700',
-//       THURSDAY: 'bg-purple-100 text-purple-700',
-//       FRIDAY: 'bg-pink-100 text-pink-700',
-//       SATURDAY: 'bg-orange-100 text-orange-700',
-//       SUNDAY: 'bg-red-100 text-red-700',
-//     };
-//     return colors[day] || 'bg-gray-100 text-gray-700';
-//   };
+  //   const getDayColor = (day: string) => {
+  //     const colors: Record<string, string> = {
+  //       MONDAY: 'bg-blue-100 text-blue-700',
+  //       TUESDAY: 'bg-green-100 text-green-700',
+  //       WEDNESDAY: 'bg-yellow-100 text-yellow-700',
+  //       THURSDAY: 'bg-purple-100 text-purple-700',
+  //       FRIDAY: 'bg-pink-100 text-pink-700',
+  //       SATURDAY: 'bg-orange-100 text-orange-700',
+  //       SUNDAY: 'bg-red-100 text-red-700',
+  //     };
+  //     return colors[day] || 'bg-gray-100 text-gray-700';
+  //   };
 
   const getFilteredSlots = () => {
-    if (selectedDay === 'ALL') return slots;
+    if (selectedDay === "ALL") return slots;
     return slots.filter((slot) => slot.day_of_week === selectedDay);
   };
 
@@ -107,8 +122,12 @@ export const TimeSlotPricingSettings: React.FC = () => {
             <Clock className="text-orange-600" size={24} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Peak Time Pricing</h1>
-            <p className="text-gray-600">Configure time-based pricing multipliers</p>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Peak Time Pricing
+            </h1>
+            <p className="text-gray-600">
+              Configure time-based pricing multipliers
+            </p>
           </div>
         </div>
         <button
@@ -127,8 +146,9 @@ export const TimeSlotPricingSettings: React.FC = () => {
           <div className="text-sm text-blue-800">
             <p className="font-medium mb-1">How Peak Time Pricing Works</p>
             <p>
-              Define specific time slots for each day of the week. Peak time slots use a coin multiplier 
-              (e.g., 1.5x = 50% more expensive, 2.0x = double price). Non-peak hours use standard pricing (1.0x).
+              Define specific time slots for each day of the week. Peak time
+              slots use a coin multiplier (e.g., 1.5x = 50% more expensive, 2.0x
+              = double price). Non-peak hours use standard pricing (1.0x).
             </p>
           </div>
         </div>
@@ -138,11 +158,11 @@ export const TimeSlotPricingSettings: React.FC = () => {
       <div className="bg-white border border-gray-200 rounded-lg p-4">
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
-            onClick={() => setSelectedDay('ALL')}
+            onClick={() => setSelectedDay("ALL")}
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-              selectedDay === 'ALL'
-                ? 'bg-orange-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              selectedDay === "ALL"
+                ? "bg-orange-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
           >
             All Days ({slots.length})
@@ -153,8 +173,8 @@ export const TimeSlotPricingSettings: React.FC = () => {
               onClick={() => setSelectedDay(day)}
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                 selectedDay === day
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? "bg-orange-600 text-white"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
               }`}
             >
               {day.substring(0, 3)} ({groupedSlots[day]?.length || 0})
@@ -169,8 +189,8 @@ export const TimeSlotPricingSettings: React.FC = () => {
           <Clock size={48} className="mx-auto mb-3 text-gray-400" />
           <p className="text-lg text-gray-600">No time slots configured</p>
           <p className="text-sm text-gray-500 mt-1">
-            {selectedDay === 'ALL'
-              ? 'Add your first time slot to get started'
+            {selectedDay === "ALL"
+              ? "Add your first time slot to get started"
               : `No slots for ${selectedDay}`}
           </p>
           <button
@@ -233,33 +253,38 @@ interface TimeSlotCardProps {
   onToggle: (id: string) => void;
 }
 
-const TimeSlotCard: React.FC<TimeSlotCardProps> = ({ slot, onEdit, onDelete, onToggle }) => {
+const TimeSlotCard: React.FC<TimeSlotCardProps> = ({
+  slot,
+  onEdit,
+  onDelete,
+  onToggle,
+}) => {
   const formatTime = (time: string) => time.substring(0, 5);
-  
+
   const getDayColor = (day: string) => {
     const colors: Record<string, string> = {
-      MONDAY: 'bg-blue-100 text-blue-700 border-blue-200',
-      TUESDAY: 'bg-green-100 text-green-700 border-green-200',
-      WEDNESDAY: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-      THURSDAY: 'bg-purple-100 text-purple-700 border-purple-200',
-      FRIDAY: 'bg-pink-100 text-pink-700 border-pink-200',
-      SATURDAY: 'bg-orange-100 text-orange-700 border-orange-200',
-      SUNDAY: 'bg-red-100 text-red-700 border-red-200',
+      MONDAY: "bg-blue-100 text-blue-700 border-blue-200",
+      TUESDAY: "bg-green-100 text-green-700 border-green-200",
+      WEDNESDAY: "bg-yellow-100 text-yellow-700 border-yellow-200",
+      THURSDAY: "bg-purple-100 text-purple-700 border-purple-200",
+      FRIDAY: "bg-pink-100 text-pink-700 border-pink-200",
+      SATURDAY: "bg-orange-100 text-orange-700 border-orange-200",
+      SUNDAY: "bg-red-100 text-red-700 border-red-200",
     };
-    return colors[day] || 'bg-gray-100 text-gray-700 border-gray-200';
+    return colors[day] || "bg-gray-100 text-gray-700 border-gray-200";
   };
 
   return (
     <div
       className={`bg-white border rounded-lg p-4 transition-all ${
-        slot.is_active ? 'border-gray-200' : 'border-gray-300 opacity-60'
+        slot.is_active ? "border-gray-200" : "border-gray-300 opacity-60"
       }`}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <span
           className={`px-3 py-1 rounded-full text-xs font-semibold border ${getDayColor(
-            slot.day_of_week,
+            slot.day_of_week
           )}`}
         >
           {slot.day_of_week}
@@ -268,9 +293,9 @@ const TimeSlotCard: React.FC<TimeSlotCardProps> = ({ slot, onEdit, onDelete, onT
           <button
             onClick={() => onToggle(slot.id)}
             className={`p-1.5 rounded hover:bg-gray-100 transition-colors ${
-              slot.is_active ? 'text-green-600' : 'text-gray-400'
+              slot.is_active ? "text-green-600" : "text-gray-400"
             }`}
-            title={slot.is_active ? 'Deactivate' : 'Activate'}
+            title={slot.is_active ? "Deactivate" : "Activate"}
           >
             <Power size={16} />
           </button>
@@ -311,16 +336,18 @@ const TimeSlotCard: React.FC<TimeSlotCardProps> = ({ slot, onEdit, onDelete, onT
           <span
             className={`px-2 py-1 rounded-full text-xs font-semibold ${
               slot.is_peak_time
-                ? 'bg-orange-100 text-orange-700'
-                : 'bg-gray-100 text-gray-700'
+                ? "bg-orange-100 text-orange-700"
+                : "bg-gray-100 text-gray-700"
             }`}
           >
-            {slot.is_peak_time ? '🔥 Peak Time' : '🕐 Normal Time'}
+            {slot.is_peak_time ? "🔥 Peak Time" : "🕐 Normal Time"}
           </span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-600">Multiplier:</span>
-          <span className="font-bold text-gray-900">{slot.coin_multiplier}x</span>
+          <span className="font-bold text-gray-900">
+            {slot.coin_multiplier}x
+          </span>
         </div>
       </div>
 
@@ -344,10 +371,18 @@ const TimeSlotCard: React.FC<TimeSlotCardProps> = ({ slot, onEdit, onDelete, onT
 // ============================================
 // WEEKLY CALENDAR VIEW COMPONENT
 // ============================================
-const WeeklyCalendarView: React.FC<{ groupedSlots: Record<string, TimeSlot[]> }> = ({
-  groupedSlots,
-}) => {
-  const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+const WeeklyCalendarView: React.FC<{
+  groupedSlots: Record<string, TimeSlot[]>;
+}> = ({ groupedSlots }) => {
+  const DAYS = [
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+    "SUNDAY",
+  ];
 
   return (
     <div className="grid grid-cols-7 gap-2">
@@ -362,10 +397,10 @@ const WeeklyCalendarView: React.FC<{ groupedSlots: Record<string, TimeSlot[]> }>
                 key={slot.id}
                 className={`text-xs p-1 rounded ${
                   slot.is_peak_time && slot.is_active
-                    ? 'bg-orange-100 text-orange-700 border border-orange-300'
+                    ? "bg-orange-100 text-orange-700 border border-orange-300"
                     : slot.is_active
-                    ? 'bg-gray-100 text-gray-700'
-                    : 'bg-gray-50 text-gray-400'
+                    ? "bg-gray-100 text-gray-700"
+                    : "bg-gray-50 text-gray-400"
                 }`}
               >
                 {slot.start_time.substring(0, 5)}
@@ -387,15 +422,19 @@ interface TimeSlotModalProps {
   onSuccess: () => void;
 }
 
-const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess }) => {
+const TimeSlotModal: React.FC<TimeSlotModalProps> = ({
+  slot,
+  onClose,
+  onSuccess,
+}) => {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
-    day_of_week: slot?.day_of_week || 'MONDAY',
-    start_time: slot?.start_time.substring(0, 5) || '09:00',
-    end_time: slot?.end_time.substring(0, 5) || '17:00',
+    day_of_week: slot?.day_of_week || "MONDAY",
+    start_time: slot?.start_time.substring(0, 5) || "09:00",
+    end_time: slot?.end_time.substring(0, 5) || "17:00",
     is_peak_time: slot?.is_peak_time ?? true,
-    coin_multiplier: slot?.coin_multiplier || '1.5',
-    description: slot?.description || '',
+    coin_multiplier: slot?.coin_multiplier || "1.5",
+    description: slot?.description || "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -406,23 +445,23 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
 
       const data: TimeSlotFormData | UpdateTimeSlotData = {
         ...formData,
-        start_time: formData.start_time + ':00',
-        end_time: formData.end_time + ':00',
+        start_time: formData.start_time + ":00",
+        end_time: formData.end_time + ":00",
         coin_multiplier: parseFloat(formData.coin_multiplier),
       };
 
       if (slot) {
         await pricingService.updateTimeSlot(slot.id, data);
-        toast.success('Time slot updated');
+        toast.success("Time slot updated");
       } else {
         await pricingService.createTimeSlot(data as TimeSlotFormData);
-        toast.success('Time slot created');
+        toast.success("Time slot created");
       }
 
       onSuccess();
     } catch (error: any) {
-      console.error('Failed to save time slot:', error);
-      toast.error(error.response?.data?.message || 'Failed to save time slot');
+      console.error("Failed to save time slot:", error);
+      toast.error(error.response?.data?.message || "Failed to save time slot");
     } finally {
       setSaving(false);
     }
@@ -434,7 +473,7 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-bold text-gray-900">
-            {slot ? 'Edit Time Slot' : 'Create Time Slot'}
+            {slot ? "Edit Time Slot" : "Create Time Slot"}
           </h2>
           <button
             onClick={onClose}
@@ -453,25 +492,41 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
             </label>
             <select
               value={formData.day_of_week}
-              onChange={(e) => setFormData({ ...formData, day_of_week: e.target.value })}
+              onChange={(e) => {
+                if (slot) return;
+                setFormData({ ...formData, day_of_week: e.target.value });
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               required
             >
-              {DAYS_OF_WEEK.map((day) => (
+              {!slot && DAYS_OF_WEEK.map((day) => (
                 <option key={day} value={day}>
                   {day}
                 </option>
               ))}
+              {slot && (<option value={slot.day_of_week}>
+                {slot.day_of_week}
+              </option>
+              )}
             </select>
+            {slot && (
+              <p className="mt-1 text-xs text-gray-500">
+                Day of week cannot be changed after creating a slot.
+              </p>
+            )}
           </div>
 
           {/* Start Time */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Start Time</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Start Time
+            </label>
             <input
               type="time"
               value={formData.start_time}
-              onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, start_time: e.target.value })
+              }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               required
             />
@@ -479,11 +534,15 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
 
           {/* End Time */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">End Time</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              End Time
+            </label>
             <input
               type="time"
               value={formData.end_time}
-              onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, end_time: e.target.value })
+              }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               required
             />
@@ -495,10 +554,15 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
               type="checkbox"
               id="is_peak"
               checked={formData.is_peak_time}
-              onChange={(e) => setFormData({ ...formData, is_peak_time: e.target.checked })}
+              onChange={(e) =>
+                setFormData({ ...formData, is_peak_time: e.target.checked })
+              }
               className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
             />
-            <label htmlFor="is_peak" className="font-medium text-gray-900 cursor-pointer">
+            <label
+              htmlFor="is_peak"
+              className="font-medium text-gray-900 cursor-pointer"
+            >
               Mark as Peak Time
             </label>
           </div>
@@ -514,7 +578,9 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
               min="1"
               max="10"
               value={formData.coin_multiplier}
-              onChange={(e) => setFormData({ ...formData, coin_multiplier: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, coin_multiplier: e.target.value })
+              }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               required
             />
@@ -530,7 +596,9 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
             </label>
             <textarea
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
               rows={2}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               placeholder="e.g., Weekend peak hours"
@@ -545,7 +613,7 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors disabled:bg-gray-400"
             >
               <Save size={18} />
-              {saving ? 'Saving...' : slot ? 'Update' : 'Create'}
+              {saving ? "Saving..." : slot ? "Update" : "Create"}
             </button>
             <button
               type="button"
@@ -566,16 +634,16 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({ slot, onClose, onSuccess 
 // HELPER FUNCTIONS
 // ============================================
 const calculateDuration = (startTime: string, endTime: string): string => {
-  const [startHour, startMin] = startTime.split(':').map(Number);
-  const [endHour, endMin] = endTime.split(':').map(Number);
-  
+  const [startHour, startMin] = startTime.split(":").map(Number);
+  const [endHour, endMin] = endTime.split(":").map(Number);
+
   const startMinutes = startHour * 60 + startMin;
   const endMinutes = endHour * 60 + endMin;
   const duration = endMinutes - startMinutes;
-  
+
   const hours = Math.floor(duration / 60);
   const minutes = duration % 60;
-  
+
   if (minutes === 0) return `${hours}h`;
   return `${hours}h ${minutes}m`;
 };
