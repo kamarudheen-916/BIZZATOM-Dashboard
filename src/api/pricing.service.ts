@@ -46,6 +46,21 @@ export interface UpdateTimeSlotData {
   is_active?: boolean;
 }
 
+// ✅ NEW: Add this interface
+export interface LocationPricingTier {
+  id: string;
+  granularity_level: string;
+  tier_name: string;
+  min_subscribers: number;
+  max_subscribers: number | null;
+  base_price_per_day: string;
+  multiplier: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 class PricingService {
   private basePath = `/${API_VERSION}/admin/pricing`;
 
@@ -159,6 +174,43 @@ class PricingService {
       data: LocationPricing;
     }>(`${this.basePath}/location/${id}/toggle`);
     return response.data.data;
+  }
+
+  // ============================================
+  // LOCATION TIERS PRICING (NEW)
+  // ============================================
+
+  async getAllLocationPricingTiers(): Promise<LocationPricingTier[]> {
+    const response = await http.get('/v1/admin/pricing/location/tiers'); // Corrected Path
+    return response.data.data;
+  }
+
+  async createLocationPricingTier(data: any): Promise<LocationPricingTier> {
+    const response = await http.post('/v1/admin/pricing/location/tiers', data);
+    return response.data.data;
+  }
+
+  async updateLocationPricingTier(
+    id: string,
+    data: {
+      min_subscribers?: number;
+      max_subscribers?: number | null;
+      base_price_per_day?: number;
+      multiplier?: number;
+      is_active?: boolean;
+    }
+  ): Promise<LocationPricingTier> {
+    const response = await http.put(`/v1/admin/pricing/location/tiers/${id}`, data);
+    return response.data.data;
+  }
+
+  async toggleLocationPricingTier(id: string): Promise<LocationPricingTier> {
+    const response = await http.put(`/v1/admin/pricing/location/tiers/${id}/toggle`);
+    return response.data.data;
+  }
+
+  async deleteLocationPricingTier(id: string): Promise<void> {
+    await http.delete(`/v1/admin/pricing/location/tiers/${id}`);
   }
 }
 
