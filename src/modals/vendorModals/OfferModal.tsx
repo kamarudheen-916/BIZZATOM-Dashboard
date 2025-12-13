@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { Offer, CreateOfferPayload, UpdateOfferPayload } from '@/types/offer.types';
 import { OfferType } from '@/types/enums';
+import { convertUTCtoLocalInput, convertISTtoUTC } from '@/utils/dateUtils';
 
 interface OfferModalProps {
   isOpen: boolean;
@@ -27,8 +28,8 @@ export const OfferModal: React.FC<OfferModalProps> = ({ isOpen, offer, vendorId,
         offer_type: offer.offer_type,
         discount_value: parseFloat(offer.discount_value || '0'),
         promotion_cost: parseFloat(offer.promotion_cost || '0'),
-        valid_from: offer.valid_from || '',
-        valid_until: offer.valid_until || '',
+        valid_from: convertUTCtoLocalInput(offer.valid_from),
+        valid_until: convertUTCtoLocalInput(offer.valid_until),
         is_paid_offer: offer.is_paid_offer,
       });
     } else {
@@ -42,7 +43,7 @@ export const OfferModal: React.FC<OfferModalProps> = ({ isOpen, offer, vendorId,
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
-    
+
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
       setFormData(prev => ({ ...prev, [name]: checked }));
@@ -69,6 +70,9 @@ export const OfferModal: React.FC<OfferModalProps> = ({ isOpen, offer, vendorId,
     try {
       const payload: any = {
         ...formData,
+        // Convert IST datetime-local to UTC ISO string
+        valid_from: formData.valid_from ? convertISTtoUTC(formData.valid_from as string) : undefined,
+        valid_until: formData.valid_until ? convertISTtoUTC(formData.valid_until as string) : undefined,
         image: imageFile || undefined,
       };
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, CheckCircle, XCircle } from 'lucide-react';
 import type { ApprovalHistory } from '@/types/approval.types';
 import { ApprovalStatus } from '@/types/enums';
+import { formatUTCDateTime } from '@/utils/dateUtils';
 
 interface ApprovalModalProps {
   isOpen: boolean;
@@ -84,15 +85,14 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
           <div className="space-y-6">
             {/* Status Badge */}
             <div className="flex items-center gap-3">
-              <span className={`px-3 py-1 text-sm font-semibold rounded-full ${
-                approval.status === ApprovalStatus.PENDING ? 'bg-yellow-100 text-yellow-800' :
+              <span className={`px-3 py-1 text-sm font-semibold rounded-full ${approval.status === ApprovalStatus.PENDING ? 'bg-yellow-100 text-yellow-800' :
                 approval.status === ApprovalStatus.APPROVED ? 'bg-green-100 text-green-800' :
-                'bg-red-100 text-red-800'
-              }`}>
+                  'bg-red-100 text-red-800'
+                }`}>
                 {approval.status}
               </span>
               <span className="text-sm text-gray-600">
-                Created {new Date(approval.created_at).toLocaleString()}
+                Created {formatUTCDateTime(approval.created_at)}
               </span>
             </div>
 
@@ -100,16 +100,32 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
             <div>
               <h3 className="font-semibold text-gray-900 mb-3">Request Details</h3>
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3">
-                {Object.entries(snapshot).map(([key, value]) => (
-                  <div key={key} className="grid grid-cols-3 gap-4">
-                    <div className="text-sm font-medium text-gray-700 capitalize">
-                      {key.replace(/_/g, ' ')}:
+                {Object.entries(snapshot).map(([key, value]) => {
+                  // Check if this is a date field
+                  const isDateField = ['valid_from', 'valid_until', 'created_at', 'updated_at'].includes(key);
+
+                  // Format the value
+                  let displayValue: string;
+                  if (typeof value === 'object') {
+                    displayValue = JSON.stringify(value, null, 2);
+                  } else if (isDateField && value && typeof value === 'string') {
+                    // Format date fields in IST
+                    displayValue = formatUTCDateTime(value);
+                  } else {
+                    displayValue = String(value);
+                  }
+
+                  return (
+                    <div key={key} className="grid grid-cols-3 gap-4">
+                      <div className="text-sm font-medium text-gray-700 capitalize">
+                        {key.replace(/_/g, ' ')}:
+                      </div>
+                      <div className="col-span-2 text-sm text-gray-900">
+                        {displayValue}
+                      </div>
                     </div>
-                    <div className="col-span-2 text-sm text-gray-900">
-                      {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -184,7 +200,7 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
           >
             Close
           </button>
-          
+
           {approval.status === ApprovalStatus.PENDING && (
             <>
               <button
