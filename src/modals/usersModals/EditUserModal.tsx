@@ -59,9 +59,9 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
       handleClose();
     } catch (err: unknown) {
       console.error("Error creating user:", err);
-    
+
       let message = "Failed to create user";
-    
+
       if (isAxiosError(err)) {
         // If your backend sends { message: string }
         const data = (err as AxiosError<{ message?: string }>).response?.data;
@@ -69,7 +69,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
       } else if (err instanceof Error) {
         message = err.message || message;
       }
-    
+
       toast.error(message);
       setError(message);
     } finally {
@@ -220,10 +220,9 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
               >
                 <option value="">Select Status</option>
-                <option value={MaritalStatus.SINGLE}>Single</option>
+                <option value={MaritalStatus.UNMARRIED}>Unmarried</option>
                 <option value={MaritalStatus.MARRIED}>Married</option>
-                <option value={MaritalStatus.DIVORCED}>Divorced</option>
-                <option value={MaritalStatus.WIDOWED}>Widowed</option>
+                <option value={MaritalStatus.OTHERS}>Others</option>
               </select>
             </div>
 

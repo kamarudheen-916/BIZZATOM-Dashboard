@@ -6,7 +6,7 @@ interface StatsCardProps {
   value: string;
   change: string;
   changeType: 'increase' | 'decrease';
-  icon: LucideIcon;
+  icon: React.ElementType;
   color: 'blue' | 'green' | 'purple' | 'orange';
 }
 
@@ -38,9 +38,8 @@ export const StatsCard: React.FC<StatsCardProps> = ({
         <div className={`p-3 rounded-xl ${backgroundColors[color]}`}>
           <Icon size={24} className={`text-${color}-600`} />
         </div>
-        <div className={`flex items-center space-x-1 text-sm font-medium ${
-          changeType === 'increase' ? 'text-green-600' : 'text-red-600'
-        }`}>
+        <div className={`flex items-center space-x-1 text-sm font-medium ${changeType === 'increase' ? 'text-green-600' : 'text-red-600'
+          }`}>
           {changeType === 'increase' ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
           <span>{change}</span>
         </div>

@@ -60,7 +60,7 @@ export const usePromotions = (
   }, [fetchPromotions]);
 
   return {
-    promotions,
+    promotions: promotions?.data || [],
     loading,
     error,
     refetch: fetchPromotions,
