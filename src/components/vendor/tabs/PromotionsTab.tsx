@@ -5,6 +5,7 @@ import { promotionService } from '@/api/promotion.service';
 import { PromotionModal } from '@/modals/vendorModals/PromotionModal';
 import type { Promotion } from '@/types/promotion.types';
 import { OfferStatus } from '@/types/enums';
+import { formatUTCDateTime } from '@/utils/dateUtils';
 
 interface PromotionsTabProps {
   vendorId: string;
@@ -160,8 +161,8 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ vendorId }) => {
                   {promotion.valid_from && (
                     <div className="col-span-2">
                       <span className="font-medium">Valid:</span>{' '}
-                      {new Date(promotion.valid_from).toLocaleDateString()} -{' '}
-                      {promotion.valid_until ? new Date(promotion.valid_until).toLocaleDateString() : 'No end date'}
+                      {formatUTCDateTime(promotion.valid_from)} -{' '}
+                      {promotion.valid_until ? formatUTCDateTime(promotion.valid_until) : 'No end date'}
                     </div>
                   )}
                 </div>
@@ -194,11 +195,10 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ vendorId }) => {
                   )} */}
                   <button
                     onClick={() => handleToggleStatus(promotion)}
-                    className={`flex-1 flex items-center justify-center gap-1 px-3 py-1.5 text-sm rounded ${
-                      promotion.status === OfferStatus.ACTIVE
-                        ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
-                        : 'bg-green-100 text-green-800 hover:bg-green-200'
-                    }`}
+                    className={`flex-1 flex items-center justify-center gap-1 px-3 py-1.5 text-sm rounded ${promotion.status === OfferStatus.ACTIVE
+                      ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
+                      : 'bg-green-100 text-green-800 hover:bg-green-200'
+                      }`}
                     title={promotion.status === OfferStatus.ACTIVE ? 'Deactivate' : 'Activate'}
                   >
                     {promotion.status === OfferStatus.ACTIVE ? <PowerOff size={14} /> : <Power size={14} />}

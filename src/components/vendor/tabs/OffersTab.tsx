@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Power, PowerOff, CheckCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, Power, PowerOff } from 'lucide-react';
 import { useOffers } from '@/hooks/useOffers';
 import { offerService } from '@/api/offer.service';
 import { OfferModal } from '@/modals/vendorModals/OfferModal';
 import type { Offer } from '@/types/offer.types';
 import { OfferStatus } from '@/types/enums';
+import { formatUTCDateTime } from '@/utils/dateUtils';
 
 interface OffersTabProps {
   vendorId: string;
 }
 
 export const OffersTab: React.FC<OffersTabProps> = ({ vendorId }) => {
-  const { offers, loading, error, refetch } = useOffers(1, 20, { vendor_id: vendorId}, false);
+  const { offers, loading, error, refetch } = useOffers(1, 20, { vendor_id: vendorId }, false);
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
 
@@ -40,11 +41,6 @@ export const OffersTab: React.FC<OffersTabProps> = ({ vendorId }) => {
     } else {
       await offerService.activateOffer(offer.id);
     }
-    refetch();
-  };
-
-  const handleApprove = async (id: string) => {
-    await offerService.approveOffer(id);
     refetch();
   };
 
@@ -147,31 +143,20 @@ export const OffersTab: React.FC<OffersTabProps> = ({ vendorId }) => {
                   {offer.valid_from && (
                     <div className="col-span-2">
                       <span className="font-medium">Valid:</span>{' '}
-                      {new Date(offer.valid_from).toLocaleDateString()} -{' '}
-                      {offer.valid_until ? new Date(offer.valid_until).toLocaleDateString() : 'No end date'}
+                      {formatUTCDateTime(offer.valid_from)} -{' '}
+                      {offer.valid_until ? formatUTCDateTime(offer.valid_until) : 'No end date'}
                     </div>
                   )}
                 </div>
 
                 {/* Actions */}
                 <div className="flex items-center gap-2">
-                  {/* {offer.status === OfferStatus.SCHEDULED && (
-                    <button
-                      onClick={() => handleApprove(offer.id)}
-                      className="flex-1 flex items-center justify-center gap-1 px-3 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700"
-                      title="Approve"
-                    >
-                      <CheckCircle size={14} />
-                      Approve
-                    </button>
-                  )} */}
                   <button
                     onClick={() => handleToggleStatus(offer)}
-                    className={`flex-1 flex items-center justify-center gap-1 px-3 py-1.5 text-sm rounded ${
-                      offer.status === OfferStatus.ACTIVE
-                        ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
-                        : 'bg-green-100 text-green-800 hover:bg-green-200'
-                    }`}
+                    className={`flex-1 flex items-center justify-center gap-1 px-3 py-1.5 text-sm rounded ${offer.status === OfferStatus.ACTIVE
+                      ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
+                      : 'bg-green-100 text-green-800 hover:bg-green-200'
+                      }`}
                     title={offer.status === OfferStatus.ACTIVE ? 'Deactivate' : 'Activate'}
                   >
                     {offer.status === OfferStatus.ACTIVE ? <PowerOff size={14} /> : <Power size={14} />}
