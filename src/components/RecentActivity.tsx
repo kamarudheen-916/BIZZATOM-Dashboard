@@ -6,7 +6,7 @@ interface Activity {
   type: string;
   message: string;
   time: string;
-  icon: LucideIcon;
+  icon: React.ElementType;
   color: string;
 }
 

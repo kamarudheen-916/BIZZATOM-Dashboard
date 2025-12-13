@@ -60,7 +60,7 @@ export const useOffers = (
   }, [fetchOffers]);
 
   return {
-    offers,
+    offers: offers?.data || [],
     loading,
     error,
     refetch: fetchOffers,

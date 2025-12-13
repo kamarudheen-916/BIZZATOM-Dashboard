@@ -1,10 +1,8 @@
 import { http } from '@/api/client';
 import type {
   Category,
-  CategoriesResponse,
   CreateCategoryPayload,
   UpdateCategoryPayload,
-  CategoryFilters,
 } from '@/types/category.types';
 
 const API_VERSION = 'v1';

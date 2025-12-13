@@ -5,7 +5,7 @@ import SidebarLayout from "@/layouts/SidebarLayout";
 import { PATHS } from "./config/paths";
 
 // Pages
-import Login from "./pages/auth/login";
+import Login from "./pages/auth/Login";
 import { Dashboard } from "./pages/dashboard/Dashboard";
 import { Users } from "./pages/users/Users";
 import { Vendors } from "./pages/vendors/Vendors";
@@ -124,7 +124,7 @@ export default function AppRoutes() {
             }
           />
 
-             {/* ✅ NEW LEADS ROUTE */}
+          {/* ✅ NEW LEADS ROUTE */}
           <Route
             path={PATHS.leads}
             element={
@@ -144,7 +144,7 @@ export default function AppRoutes() {
             }
           />
 
-           {/* ✅ NEW: Pricing Management Routes */}
+          {/* ✅ NEW: Pricing Management Routes */}
           <Route
             path="/settings/pricing/location"
             element={
@@ -164,7 +164,7 @@ export default function AppRoutes() {
           />
         </Route>
       </Route>
-      
+
       {/* 404 */}
       <Route path="*" element={<Navigate to={PATHS.dashboard} replace />} />
     </Routes>

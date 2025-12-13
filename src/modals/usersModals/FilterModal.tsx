@@ -166,8 +166,8 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                   onChange={(e: any) => {
                     const values = e.target.value
                       .split(",")
-                      .map((v) => v.trim())
-                      .filter((v) => v);
+                      .map((v: string) => v.trim())
+                      .filter((v: string) => v);
                     setFilters((prev) => ({
                       ...prev,
                       country: values.length > 0 ? values : undefined,
@@ -189,8 +189,8 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                   onChange={(e: any) => {
                     const values = e.target.value
                       .split(",")
-                      .map((v) => v.trim())
-                      .filter((v) => v);
+                      .map((v: string) => v.trim())
+                      .filter((v: string) => v);
                     setFilters((prev) => ({
                       ...prev,
                       state: values.length > 0 ? values : undefined,
@@ -212,8 +212,8 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                   onChange={(e: any) => {
                     const values = e.target.value
                       .split(",")
-                      .map((v) => v.trim())
-                      .filter((v) => v);
+                      .map((v: string) => v.trim())
+                      .filter((v: string) => v);
                     setFilters((prev) => ({
                       ...prev,
                       district: values.length > 0 ? values : undefined,
@@ -235,8 +235,8 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                   onChange={(e: any) => {
                     const values = e.target.value
                       .split(",")
-                      .map((v: any) => v.trim())
-                      .filter((v: any) => v);
+                      .map((v: string) => v.trim())
+                      .filter((v: string) => v);
                     setFilters((prev) => ({
                       ...prev,
                       city: values.length > 0 ? values : undefined,

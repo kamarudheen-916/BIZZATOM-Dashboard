@@ -9,10 +9,10 @@ import {
   Clock,
   TrendingUp,
 } from 'lucide-react';
-import { LeadImportModal } from '@/modals/leads/LeadImportModal'; 
+import { LeadImportModal } from '@/modals/leads/LeadImportModal';
 import { LeadFilterModal } from '@/modals/leads/LeadFilterModal';
-import { LeadDetailsModal } from '@/modals/leads/LeadDetailsModal'; 
-import { LeadsTable } from '@/components/leads/LeadsTable'; 
+import { LeadDetailsModal } from '@/modals/leads/LeadDetailsModal';
+import { LeadsTable } from '@/components/leads/LeadsTable';
 import { useLeads } from '@/hooks/useLeads';
 
 export const LeadsPage: React.FC = () => {
@@ -20,7 +20,7 @@ export const LeadsPage: React.FC = () => {
     useLeads();
   const [showImportModal, setShowImportModal] = useState(false);
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [selectedLead, setSelectedLead] = useState(null);
+  const [selectedLead, setSelectedLead] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleImport = async (file: File, autoAssign: boolean) => {
@@ -137,7 +137,13 @@ export const LeadsPage: React.FC = () => {
       {showFilterModal && (
         <LeadFilterModal
           onClose={() => setShowFilterModal(false)}
-          onApply={setFilters}
+          onApply={(newFilters) =>
+            setFilters({
+              status: newFilters.status || '',
+              city: newFilters.city || '',
+              district: newFilters.district || '',
+            })
+          }
         />
       )}
 

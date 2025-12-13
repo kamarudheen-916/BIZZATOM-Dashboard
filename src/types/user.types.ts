@@ -64,6 +64,7 @@ export interface User {
   gender?: Gender;
   marital_status?: MaritalStatus;
   profile_image_url?: string;
+  current_balance?: number;
 }
 
 export interface Transaction {

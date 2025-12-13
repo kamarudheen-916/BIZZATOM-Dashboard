@@ -93,7 +93,7 @@ export const Notifications: React.FC = () => {
       setSelectedUserInfo(null);
       setFormData((prev) => ({
         ...prev,
-        [name]: value,
+        [name]: value as NotificationTargetType,
         target_user_id: undefined,
       }));
     } else {
@@ -195,11 +195,10 @@ export const Notifications: React.FC = () => {
         <CanAccess permission="notifications.send">
           <button
             onClick={() => setActiveTab("send")}
-            className={`flex-1 px-6 py-3 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "send"
+            className={`flex-1 px-6 py-3 text-sm font-medium rounded-lg transition-colors ${activeTab === "send"
                 ? "bg-white text-gray-900 shadow-sm border border-orange-200"
                 : "text-gray-600 hover:text-orange-600"
-            }`}
+              }`}
           >
             Send Notification
           </button>
@@ -209,11 +208,10 @@ export const Notifications: React.FC = () => {
         <CanAccess permission="notifications.view_history">
           <button
             onClick={() => setActiveTab("history")}
-            className={`flex-1 px-6 py-3 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "history"
+            className={`flex-1 px-6 py-3 text-sm font-medium rounded-lg transition-colors ${activeTab === "history"
                 ? "bg-white text-gray-900 shadow-sm border border-orange-200"
                 : "text-gray-600 hover:text-orange-600"
-            }`}
+              }`}
           >
             Notification History
           </button>
@@ -543,11 +541,10 @@ export const Notifications: React.FC = () => {
                           <button
                             key={i + 1}
                             onClick={() => setPage(i + 1)}
-                            className={`px-3 py-1 rounded text-sm transition-colors ${
-                              page === i + 1
+                            className={`px-3 py-1 rounded text-sm transition-colors ${page === i + 1
                                 ? "bg-orange-600 text-white"
                                 : "border border-gray-300 hover:bg-orange-50 hover:border-orange-300"
-                            }`}
+                              }`}
                           >
                             {i + 1}
                           </button>

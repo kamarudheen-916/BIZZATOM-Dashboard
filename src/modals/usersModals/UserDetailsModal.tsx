@@ -47,7 +47,8 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
           break;
         case "transactions":
           const txData = await userService.getUserTransactions(user.id);
-          setTransactions(txData);
+          // @ts-ignore
+          setTransactions(txData.data || txData);
           break;
         case "referrals":
           const refData = await userService.getReferralInfo(user.id);
@@ -89,11 +90,10 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
           <div className="flex space-x-8 px-6">
             <button
               onClick={() => setActiveTab("wallet")}
-              className={`py-3 border-b-2 transition-colors ${
-                activeTab === "wallet"
-                  ? "border-orange-600 text-orange-600"
-                  : "border-transparent text-gray-600 hover:text-gray-900"
-              }`}
+              className={`py-3 border-b-2 transition-colors ${activeTab === "wallet"
+                ? "border-orange-600 text-orange-600"
+                : "border-transparent text-gray-600 hover:text-gray-900"
+                }`}
             >
               <div className="flex items-center space-x-2">
                 <Wallet size={18} />
@@ -102,11 +102,10 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTab("transactions")}
-              className={`py-3 border-b-2 transition-colors ${
-                activeTab === "transactions"
-                  ? "border-orange-600 text-orange-600"
-                  : "border-transparent text-gray-600 hover:text-gray-900"
-              }`}
+              className={`py-3 border-b-2 transition-colors ${activeTab === "transactions"
+                ? "border-orange-600 text-orange-600"
+                : "border-transparent text-gray-600 hover:text-gray-900"
+                }`}
             >
               <div className="flex items-center space-x-2">
                 <Receipt size={18} />
@@ -115,11 +114,10 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTab("referrals")}
-              className={`py-3 border-b-2 transition-colors ${
-                activeTab === "referrals"
-                  ? "border-orange-600 text-orange-600"
-                  : "border-transparent text-gray-600 hover:text-gray-900"
-              }`}
+              className={`py-3 border-b-2 transition-colors ${activeTab === "referrals"
+                ? "border-orange-600 text-orange-600"
+                : "border-transparent text-gray-600 hover:text-gray-900"
+                }`}
             >
               <div className="flex items-center space-x-2">
                 <Users size={18} />
@@ -128,11 +126,10 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTab("favorites")}
-              className={`py-3 border-b-2 transition-colors ${
-                activeTab === "favorites"
-                  ? "border-orange-600 text-orange-600"
-                  : "border-transparent text-gray-600 hover:text-gray-900"
-              }`}
+              className={`py-3 border-b-2 transition-colors ${activeTab === "favorites"
+                ? "border-orange-600 text-orange-600"
+                : "border-transparent text-gray-600 hover:text-gray-900"
+                }`}
             >
               <div className="flex items-center space-x-2">
                 <Heart size={18} />
@@ -267,44 +264,43 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                                 tx.transaction_type || ""
                               ).toLowerCase() === "debit";
                             const pts = Number(tx.points || 0);
-                            const pointsDisplay = `${
-                              isDebit ? "-" : "+"
-                            }${pts}`;
+                            const pointsDisplay = `${isDebit ? "-" : "+"
+                              }${pts}`;
 
                             const created = tx.created_at
                               ? new Date(tx.created_at).toLocaleString(
-                                  "en-IN",
-                                  {
-                                    timeZone: "Asia/Kolkata",
-                                    year: "numeric",
-                                    month: "short",
-                                    day: "2-digit",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  }
-                                )
+                                "en-IN",
+                                {
+                                  timeZone: "Asia/Kolkata",
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "2-digit",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )
                               : "-";
 
                             const hasExpiry = !!tx.expiry_date;
                             const expiryDate = hasExpiry
-                              ? new Date(tx.expiry_date).toLocaleString(
-                                  "en-IN",
-                                  {
-                                    timeZone: "Asia/Kolkata",
-                                    year: "numeric",
-                                    month: "short",
-                                    day: "2-digit",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  }
-                                )
+                              ? new Date(tx.expiry_date || "").toLocaleString(
+                                "en-IN",
+                                {
+                                  timeZone: "Asia/Kolkata",
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "2-digit",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )
                               : "No expiry";
 
                             const isExpired =
                               Boolean(tx.is_expired) ||
                               (hasExpiry &&
-                                new Date(tx.expiry_date).getTime() <
-                                  Date.now());
+                                new Date(tx.expiry_date || "").getTime() <
+                                Date.now());
 
                             return (
                               <tr
@@ -317,11 +313,10 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
 
                                 <td className="px-4 py-3">
                                   <span
-                                    className={`text-xs px-2 py-1 rounded-full border ${
-                                      isDebit
-                                        ? "bg-red-50 text-red-700 border-red-200"
-                                        : "bg-green-50 text-green-700 border-green-200"
-                                    }`}
+                                    className={`text-xs px-2 py-1 rounded-full border ${isDebit
+                                      ? "bg-red-50 text-red-700 border-red-200"
+                                      : "bg-green-50 text-green-700 border-green-200"
+                                      }`}
                                   >
                                     {isDebit ? "Redeemed" : "Added"}
                                   </span>
@@ -331,34 +326,31 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                                 </td>
 
                                 <td
-                                  className={`px-4 py-3 font-semibold ${
-                                    isDebit ? "text-red-600" : "text-green-600"
-                                  }`}
+                                  className={`px-4 py-3 font-semibold ${isDebit ? "text-red-600" : "text-green-600"
+                                    }`}
                                 >
                                   {pointsDisplay}
                                 </td>
 
                                 <td className="px-4 py-3 text-sm text-gray-700">
-                                  {tx.name || "-"}
+                                  {(tx as any).name || "-"}
                                 </td>
 
                                 <td
-                                  className={`px-4 py-3 text-sm ${
-                                    isExpired
-                                      ? "text-red-600 font-medium"
-                                      : "text-gray-700"
-                                  }`}
+                                  className={`px-4 py-3 text-sm ${isExpired
+                                    ? "text-red-600 font-medium"
+                                    : "text-gray-700"
+                                    }`}
                                 >
                                   {expiryDate}
                                 </td>
 
                                 <td className="px-4 py-3">
                                   <span
-                                    className={`text-xs px-2 py-1 rounded-full border ${
-                                      isExpired
-                                        ? "bg-red-50 text-red-700 border-red-200"
-                                        : "bg-orange-50 text-orange-700 border-orange-200"
-                                    }`}
+                                    className={`text-xs px-2 py-1 rounded-full border ${isExpired
+                                      ? "bg-red-50 text-red-700 border-red-200"
+                                      : "bg-orange-50 text-orange-700 border-orange-200"
+                                      }`}
                                   >
                                     {isExpired ? "Expired" : "Active"}
                                   </span>
