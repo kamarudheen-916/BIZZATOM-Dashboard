@@ -60,7 +60,7 @@ export const Notifications: React.FC = () => {
     refetch,
   } = useNotifications(page, 10, typeFilter);
 
-  // ✅ Check tab permissions
+  // ✅ Check - tab permissions
   const canSend = hasPermission('notifications.send');
   const canViewHistory = hasPermission('notifications.view_history');
 
@@ -196,8 +196,8 @@ export const Notifications: React.FC = () => {
           <button
             onClick={() => setActiveTab("send")}
             className={`flex-1 px-6 py-3 text-sm font-medium rounded-lg transition-colors ${activeTab === "send"
-                ? "bg-white text-gray-900 shadow-sm border border-orange-200"
-                : "text-gray-600 hover:text-orange-600"
+              ? "bg-white text-gray-900 shadow-sm border border-orange-200"
+              : "text-gray-600 hover:text-orange-600"
               }`}
           >
             Send Notification
@@ -209,8 +209,8 @@ export const Notifications: React.FC = () => {
           <button
             onClick={() => setActiveTab("history")}
             className={`flex-1 px-6 py-3 text-sm font-medium rounded-lg transition-colors ${activeTab === "history"
-                ? "bg-white text-gray-900 shadow-sm border border-orange-200"
-                : "text-gray-600 hover:text-orange-600"
+              ? "bg-white text-gray-900 shadow-sm border border-orange-200"
+              : "text-gray-600 hover:text-orange-600"
               }`}
           >
             Notification History
@@ -542,8 +542,8 @@ export const Notifications: React.FC = () => {
                             key={i + 1}
                             onClick={() => setPage(i + 1)}
                             className={`px-3 py-1 rounded text-sm transition-colors ${page === i + 1
-                                ? "bg-orange-600 text-white"
-                                : "border border-gray-300 hover:bg-orange-50 hover:border-orange-300"
+                              ? "bg-orange-600 text-white"
+                              : "border border-gray-300 hover:bg-orange-50 hover:border-orange-300"
                               }`}
                           >
                             {i + 1}
